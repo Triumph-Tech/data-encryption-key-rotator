@@ -162,6 +162,31 @@ namespace DataEncryptionKeyRotator.Tests
         }
 
         [TestMethod]
+        public void Run_ConvertsWhatRock18Added()
+        {
+            _site.Dispose();
+            _site = new TestSite( "18.10.1" );
+            AddRock19Tables();
+            _site.Execute( @"
+INSERT INTO [EntityType] VALUES ( 4, 'Rock.Model.Group' );
+INSERT INTO [BlockType] VALUES ( 3, '2E4292B9-CD68-41E9-86BD-356ACCD54F36' );
+INSERT INTO [Block] VALUES ( 30, 3 );
+INSERT INTO [Person] VALUES ( 11 );
+INSERT INTO [Group] VALUES ( 12 );" );
+            _site.Execute( "INSERT INTO [AIAgentSessionAnchor] VALUES ( 1, @0 ), ( 4, @1 )", $"{{\"EntityKey\":\"{_current.GetIdKey( 11 )}\"}}", $"{{\"EntityKey\":\"{_current.GetIdKey( 12 )}\"}}" );
+            _site.Execute( "INSERT INTO [PersonPreference] VALUES ( 'block-30-message-filter-component', @0 )", $"[\"{_current.GetIdKey( 1 )}\",\"{_current.GetIdKey( 4 )}\"]" );
+            Scan();
+
+            Assert.AreEqual( 0, Run( _allYes ), _output );
+
+            var newKey = GetNewKey();
+
+            Assert.AreEqual( newKey.GetIdKey( 11 ), _site.GetValue<string>( "SELECT JSON_VALUE( [PayloadJson], '$.EntityKey' ) FROM [AIAgentSessionAnchor] WHERE [Id] = 1" ) );
+            Assert.AreEqual( newKey.GetIdKey( 12 ), _site.GetValue<string>( "SELECT JSON_VALUE( [PayloadJson], '$.EntityKey' ) FROM [AIAgentSessionAnchor] WHERE [Id] = 2" ) );
+            Assert.AreEqual( $"[\"{newKey.GetIdKey( 1 )}\",\"{newKey.GetIdKey( 4 )}\"]", _site.GetValue<string>( "SELECT [Value] FROM [PersonPreference]" ) );
+        }
+
+        [TestMethod]
         public void Run_ConvertsWhatRock19Added()
         {
             _site.Dispose();

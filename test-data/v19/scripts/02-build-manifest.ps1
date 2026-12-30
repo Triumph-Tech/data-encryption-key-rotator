@@ -1,5 +1,5 @@
 # Writes a release's manifest.json from the files 01-add-data.ps1 saved with -OutFile. -Added takes the files for the steps "add" and "mentions".
-param( [Parameter( Mandatory )][ValidateSet( '19.1.8', '19.11.0' )][string]$Release, [Parameter( Mandatory )][string[]]$Added, [Parameter( Mandatory )][string]$SideEffects )
+param( [Parameter( Mandatory )][ValidateSet( '18.1.0', '18.2.4', '18.3.5', '18.10.1', '19.1.8', '19.11.0' )][string]$Release, [Parameter( Mandatory )][string[]]$Added, [Parameter( Mandatory )][string]$SideEffects )
 $ErrorActionPreference = 'Stop'
 $found = @( $Added | ForEach-Object { Get-Content $_ -Raw | ConvertFrom-Json } )
 $rows = @{}; $found | ForEach-Object { $rows["$( $_.table )|$( $_.column )|$( $_.rowId )"] = 1 }
@@ -29,9 +29,9 @@ $items = foreach ( $group in $found | Group-Object { if ( $_.format -eq 'idKey' 
     $item
 }
 $out = [ordered]@{
-    description = 'Expected results for the Rock v19 test database: the v17 items, plus these. An item here replaces every v17 item for the same row. All values are made up.'
+    description = "Expected results for the Rock $Release test database: the v17 items, plus these. An item here replaces every v17 item for the same row. All values are made up."
     database = if ( $Release -eq '19.11.0' ) { 'Rock-v19-rotation' } else { "Rock-v$Release-rotation" }; rockVersion = $Release
     items = @( $items | Sort-Object { $_.table }, { $_.column }, { $_.rowId }, { $_.name } )
 }
-$out | ConvertTo-Json -Depth 10 | Set-Content ( Join-Path $PSScriptRoot "..\$Release\manifest.json" ) -Encoding utf8
+$out | ConvertTo-Json -Depth 10 | Set-Content ( Join-Path $PSScriptRoot "..\..\v$( $Release.Split( '.' )[0] )\$Release\manifest.json" ) -Encoding utf8
 "Items: $( $out.items.Count )"

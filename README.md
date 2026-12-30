@@ -2,7 +2,7 @@
 
 A command-line tool that replaces a Rock RMS site's `DataEncryptionKey`, re-encrypts the stored data that depends on it, and updates `web.config`.
 
-**Status:** In progress. The encryption and IdKey code matches every Rock version listed below, and all the commands work: `scan`, `run --dry-run`, `run`, `update-config`, `status`, `cleanup` and `create-rehearsal`. `run` has been tested on made-up databases and on Rock 17.14.1, 19.1.8 and 19.11.0 test sites, but not on a real site or on Azure SQL.
+**Status:** In progress. The encryption and IdKey code matches every Rock version listed below, and all the commands work: `scan`, `run --dry-run`, `run`, `update-config`, `status`, `cleanup` and `create-rehearsal`. `run` has been tested on made-up databases and on Rock 17.14.1, 18.1.0, 18.2.4, 18.3.5, 18.10.1, 19.1.8 and 19.11.0 test sites, but not on a real site or on Azure SQL.
 
 ## Supported Rock versions
 
@@ -10,6 +10,16 @@ A command-line tool that replaces a Rock RMS site's `DataEncryptionKey`, re-encr
 |-|-|
 | 17.13.0 | Encryption and IdKeys checked with Rock's own code. Not yet run on a 17.13.0 site |
 | 17.14.1 | Also run on a full test site |
+| 18.1.0 | Also run on a full test site |
+| 18.2.4 | Also run on a full test site |
+| 18.3.5 | Also run on a full test site |
+| 18.4.1 | Encryption and IdKeys checked with Rock's own code. Not yet run on an 18.4.1 site |
+| 18.5.0 | Encryption and IdKeys checked with Rock's own code. Not yet run on an 18.5.0 site |
+| 18.6.0 | Encryption and IdKeys checked with Rock's own code. Not yet run on an 18.6.0 site |
+| 18.7.0 | Encryption and IdKeys checked with Rock's own code. Not yet run on an 18.7.0 site |
+| 18.8.1 | Encryption and IdKeys checked with Rock's own code. Not yet run on an 18.8.1 site |
+| 18.9.0 | Encryption and IdKeys checked with Rock's own code. Not yet run on an 18.9.0 site |
+| 18.10.1 | Also run on a full test site |
 | 19.1.8 | Also run on a full test site |
 | 19.2.0 | Encryption and IdKeys checked with Rock's own code. Not yet run on a 19.2.0 site |
 | 19.3.4 | Encryption and IdKeys checked with Rock's own code. Not yet run on a 19.3.4 site |
@@ -22,7 +32,7 @@ A command-line tool that replaces a Rock RMS site's `DataEncryptionKey`, re-encr
 | 19.10.0 | Encryption and IdKeys checked with Rock's own code. Not yet run on a 19.10.0 site |
 | 19.11.0 | Also run on a full test site |
 
-The data inventories for [v17](docs/data-inventory/v17.md) and [v19](docs/data-inventory/v19.md) list what is converted.
+The data inventories for [v17](docs/data-inventory/v17.md), [v18](docs/data-inventory/v18.md) and [v19](docs/data-inventory/v19.md) list what is converted.
 
 Each new release, including dot releases, must be validated before it is supported. See [Validating a Rock release](docs/validating-a-release.md). Adding a version never removes an older one. Dropping a version is a deliberate choice, recorded in [decisions](docs/decisions.md).
 
@@ -54,7 +64,7 @@ dotnet build
 dotnet test
 ```
 
-Two more tests compare the scan and conversion with the [v17](test-data/v17/README.md) or [v19](test-data/v19/README.md) test database. They only read, and are skipped unless you name the website folder that uses one of them:
+Two more tests compare the scan and conversion with a [v17](test-data/v17/README.md), [v18](test-data/v18/README.md) or [v19](test-data/v19/README.md) test database. They only read, and are skipped unless you name the website folder that uses one of them:
 
 ```powershell
 $env:KEY_ROTATOR_TEST_ROCK = 'C:\path\to\RockWeb'; dotnet test
@@ -89,10 +99,10 @@ GitHub then runs the tests, builds the tool, and attaches it as a ZIP to the rel
 ## Documentation
 
 - [Design](docs/design.md): how it changes data, resumes and verifies its work
-- Data inventories for [v17](docs/data-inventory/v17.md) and [v19](docs/data-inventory/v19.md): exactly what is converted
+- Data inventories for [v17](docs/data-inventory/v17.md), [v18](docs/data-inventory/v18.md) and [v19](docs/data-inventory/v19.md): exactly what is converted
 - [Runbook](docs/runbook.md): steps for running it on a site
 - [Validating a Rock release](docs/validating-a-release.md): steps for supporting another release, including jumps between versions
-- Test data for [v17](test-data/v17/README.md) and [v19](test-data/v19/README.md): the test databases and what they contain
+- Test data for [v17](test-data/v17/README.md), [v18](test-data/v18/README.md) and [v19](test-data/v19/README.md): the test databases and what they contain
 - [Decisions](docs/decisions.md): what was decided, and what is still open
 
 ## Keep secrets out of this repository

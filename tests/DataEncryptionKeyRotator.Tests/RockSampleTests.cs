@@ -28,9 +28,9 @@ namespace DataEncryptionKeyRotator.Tests
             .Select( path => new object[] { path.Substring( _folder.Length + 1 ) } );
 
         /// <summary>
-        /// Purpose-specific encryption arrived in 19.7.0, and in 17.11.0 for Rock 17.
+        /// Purpose-specific encryption arrived in 17.11.0, 18.7.0 and 19.7.0.
         /// </summary>
-        public static IEnumerable<object[]> ReleasesWithPurpose => Releases.Where( r => !new[] { "19.1.8", "19.2.0", "19.3.4", "19.4.4", "19.5.0", "19.6.0" }.Contains( Path.GetFileName( Path.GetDirectoryName( ( string ) r[0] ) ) ) );
+        public static IEnumerable<object[]> ReleasesWithPurpose => Releases.Where( r => !new[] { "18.1.0", "18.2.4", "18.3.5", "18.4.1", "18.5.0", "18.6.0", "19.1.8", "19.2.0", "19.3.4", "19.4.4", "19.5.0", "19.6.0" }.Contains( Path.GetFileName( Path.GetDirectoryName( ( string ) r[0] ) ) ) );
 
         [TestMethod]
         public void SampleFiles_IncludeEverySupportedRelease()
