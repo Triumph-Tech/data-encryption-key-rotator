@@ -31,6 +31,16 @@ Follow these steps when a site needs the tool and its Rock release isn't support
 | 19.2.0 | 19.1.8 | 2026-12-30 | `b4aee4df15` | None needed | No changes to encryption or saved values |
 | 19.1.8 | 19.11.0 | 2026-12-30 | `7f48bfbe3f` | In SQL Server's backup folder on the developer PC | Run on a 19.1.8 test database, and Rock read the results. Nothing is saved that 19.11.0 doesn't also save. A person approved the list of saved IdKeys on 2026-12-30 |
 | 19.11.0 | 17.14.1 | 2026-12-29 | `44ec44c645` | In SQL Server's backup folder on the developer PC | Run on the v19 test database, and Rock read the results. A person approved the list of saved IdKeys on 2026-12-30 |
+| 18.10.1 | 18.9.0 | 2026-12-30 | `839251e854` | In SQL Server's backup folder on the developer PC | Run on an 18.10.1 test database, and Rock read the results. Same encrypted settings as 19.11.0. Also covers what 18.8.1 added. A person approved the list of saved IdKeys on 2026-12-30 |
+| 18.9.0 | 18.8.1 | 2026-12-30 | `186d269d00` | None needed | No new locations. Rock encrypts some existing plain-text settings at startup |
+| 18.8.1 | 18.10.1 | 2026-12-30 | `ab75696761` | None needed | Stores more than 18.7.0: purpose-specific signatures and matrix keys, and an encrypted `OpenIdConnectRsaKeys`. All of it is in the 18.10.1 validation |
+| 18.7.0 | 18.6.0 | 2026-12-30 | `b64bbb62f6` | None needed | No new locations. Purpose-specific encryption was added, but only for values that aren't saved |
+| 18.6.0 | 18.5.0 | 2026-12-30 | `94a9982c5c` | None needed | No changes to encryption or saved values |
+| 18.5.0 | 18.4.1 | 2026-12-30 | `aba3dfbf09` | None needed | No changes to encryption or saved values |
+| 18.4.1 | 18.3.5 | 2026-12-30 | `66d8ecbb4c` | None needed | No changes to encryption or saved values |
+| 18.3.5 | 18.2.4 | 2026-12-30 | `350116c4b1` | In SQL Server's backup folder on the developer PC | Run on an 18.3.5 test database, and Rock read the results. Adds the Notification Message List filter. A person approved the list of saved IdKeys on 2026-12-30 |
+| 18.2.4 | 18.1.0 | 2026-12-30 | `efa66fe5aa` | In SQL Server's backup folder on the developer PC | Run on an 18.2.4 test database, and Rock read the results. New values use the v2 format. A person approved the list of saved IdKeys on 2026-12-30 |
+| 18.1.0 | 17.14.1 and 19.1.8 | 2026-12-30 | `f8e5bcf161` | In SQL Server's backup folder on the developer PC | Run on an 18.1.0 test database, and Rock read the results. Treated as the first final 18.x release. Adds AI chat anchors. A person approved the list of saved IdKeys on 2026-12-30 |
 | 17.14.1 | First release | 2026-12-23 | `54123e3320` | In SQL Server's backup folder on the developer PC | Run on the v17 test database, and Rock read the results |
 | 17.13.0 | 17.14.1 | 2026-12-23 | `a10b708a74` | None needed | No new locations. Rock 17.13.0 leaves more settings as plain text |
 

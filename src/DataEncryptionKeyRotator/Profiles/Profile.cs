@@ -8,7 +8,7 @@ namespace DataEncryptionKeyRotator.Profiles
     /// </summary>
     internal sealed class Profile
     {
-        private static readonly Profile[] _all = { V17Profile.Create(), V19Profile.Create( V17Profile.Create() ) };
+        private static readonly Profile[] _all = CreateAll();
 
         public Profile( string name, IReadOnlyList<string> releases, IReadOnlyList<Location> locations, IReadOnlyList<SkippedColumns> skipped )
         {
@@ -33,6 +33,14 @@ namespace DataEncryptionKeyRotator.Profiles
         public IReadOnlyList<SkippedColumns> Skipped { get; }
 
         public static IEnumerable<string> SupportedReleases => _all.SelectMany( p => p.Releases );
+
+        private static Profile[] CreateAll()
+        {
+            var v17 = V17Profile.Create();
+            var v18 = V18Profile.Create( v17 );
+
+            return new[] { v17, v18, V19Profile.Create( v18 ) };
+        }
 
         public static Profile For( string release )
         {

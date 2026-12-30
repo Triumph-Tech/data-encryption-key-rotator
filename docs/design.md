@@ -32,7 +32,7 @@ Replace `DataEncryptionKey` in `web.config` and re-encrypt the stored data that 
 - **A profile for each major Rock version.** A profile lists that version's encrypted columns, attributes, system settings, nested values, IdKey locations, key derivation, encryption formats and IdKey settings.
 - **Exact releases inside each profile.** Every entry names the exact release that introduced it in each major version, such as `18.8.0` and `19.8.0`, not just `18`.
 - **Shared engine.** Batching, progress, resuming, verification and `web.config` changes don't contain version checks. Differences belong in profiles.
-- **Profiles build on each other.** The v19 profile starts from v17 and lists only what was added, changed or removed. Released profiles are changed only to add a newly validated release or fix a mistake.
+- **Profiles build on each other.** The v18 profile starts from v17, and v19 starts from v18. Each lists only what was added, changed or removed. Released profiles are changed only to add a newly validated release or fix a mistake.
 - **No reference to Rock's assemblies.** The tool has its own copy of the encryption and IdKey logic, so a Rock change can't alter how it handles older versions.
 
 ### How a location is described

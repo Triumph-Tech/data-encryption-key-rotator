@@ -27,6 +27,10 @@ public class KeyRotationTestData : IHttpHandler
 
     private static readonly MethodInfo _encryptForPurpose = typeof( Encryption ).GetMethod( "EncryptStringForPurpose", BindingFlags.Static | BindingFlags.NonPublic );
 
+    private static readonly bool _writesV2 = IsV2( Encryption.EncryptString( "x" ) );
+
+    private static readonly Version _release = Version.Parse( System.Diagnostics.FileVersionInfo.GetVersionInfo( System.IO.Path.Combine( HttpRuntime.BinDirectory, "Rock.Version.dll" ) ).FileVersion );
+
     private readonly JArray _items = new JArray();
 
     public bool IsReusable { get { return false; } }
@@ -43,7 +47,7 @@ public class KeyRotationTestData : IHttpHandler
         {
             var database = rockContext.Database.Connection.Database;
 
-            if ( database != "Rock-v19-rotation" && database != "Rock-v19.1.8-rotation" )
+            if ( !System.Text.RegularExpressions.Regex.IsMatch( database, @"^Rock-v1[89][\d.]*-rotation$" ) )
             {
                 throw new InvalidOperationException( "Unexpected database: " + database );
             }
@@ -65,7 +69,7 @@ public class KeyRotationTestData : IHttpHandler
                     AddMentions( rockContext );
                     break;
                 case "sideEffects":
-                    AddSideEffects( rockContext );
+                    AddSideEffects( rockContext, context.Request.QueryString["historyAfter"].AsIntegerOrNull() );
                     break;
                 case "displayCopies":
                     var job = new Rock.Jobs.UpdatePersistedAttributeValues();
@@ -87,6 +91,12 @@ public class KeyRotationTestData : IHttpHandler
 
     private void Add( string name, string table, string column, int rowId, string text, string path = null, string purpose = null, string how = null, string format = null )
     {
+        // The name shows the format, and Rock 18.1.0 still writes v1.
+        if ( name.StartsWith( "v2/" ) && !_writesV2 )
+        {
+            name = "v1/" + name.Substring( 3 );
+        }
+
         _items.Add( new JObject
         {
             { "name", name }, { "table", table }, { "column", column }, { "rowId", rowId }, { "path", path },
@@ -325,9 +335,19 @@ public class KeyRotationTestData : IHttpHandler
             Add( "v2/aiAnchor/" + name, "AIAgentSessionAnchor", "PayloadJson", anchor.Id, name + ":" + entity.Id, "EntityKey", format: "idKey", how: "AIAgentSessionAnchorService.UpdateFromEntity" );
         }
 
-        var noteType = NoteTypeCache.All().First( n => n.UserSelectable );
-        AddPreference( rockContext, person, "D87B84DC-7AD9-42A2-B18D-88B7E71DADA8", "selected-note-type", noteType.IdKey );
-        Add( "v2/preference/notes", "PersonPreference", "Value", FindPreferenceId( rockContext, "-selected-note-type" ), "NoteType:" + noteType.Id, format: "idKey", how: "PersonPreferenceCollection" );
+        // Rock 18 doesn't save this filter.
+        if ( _release.Major >= 19 )
+        {
+            var noteType = NoteTypeCache.All().First( n => n.UserSelectable );
+            AddPreference( rockContext, person, "D87B84DC-7AD9-42A2-B18D-88B7E71DADA8", "selected-note-type", noteType.IdKey );
+            Add( "v2/preference/notes", "PersonPreference", "Value", FindPreferenceId( rockContext, "-selected-note-type" ), "NoteType:" + noteType.Id, format: "idKey", how: "PersonPreferenceCollection" );
+        }
+
+        // Rock 18 first saved this one in 18.3.
+        if ( _release < new Version( 18, 3 ) )
+        {
+            return;
+        }
 
         var components = EntityTypeCache.All().Where( e => e.Name.StartsWith( "Rock.Core.NotificationMessageTypes." ) ).OrderBy( e => e.Id ).Take( 2 ).ToList();
         AddPreference( rockContext, person, "2E4292B9-CD68-41E9-86BD-356ACCD54F36", "message-filter-component", components.Select( e => e.IdKey ).ToJson() );
@@ -427,11 +447,12 @@ public class KeyRotationTestData : IHttpHandler
     }
 
     /// <summary>
-    /// Values in the v2 format that Rock saved itself: attribute history, and plain settings encrypted at startup.
+    /// Values that Rock saved itself: attribute history, and plain settings encrypted at startup.
     /// </summary>
-    private void AddSideEffects( RockContext rockContext )
+    /// <param name="historyAfter">The last history row before this release added any. Without it, history in the v2 format is new.</param>
+    private void AddSideEffects( RockContext rockContext, int? historyAfter )
     {
-        foreach ( var history in new AttributeValueHistoricalService( rockContext ).Queryable().AsNoTracking().Where( h => h.Value.StartsWith( "EAAAA" ) ).ToList().Where( h => IsV2( h.Value ) ) )
+        foreach ( var history in new AttributeValueHistoricalService( rockContext ).Queryable().AsNoTracking().Where( h => h.Value.StartsWith( "EAAAA" ) ).ToList().Where( h => historyAfter.HasValue ? h.Id > historyAfter : IsV2( h.Value ) ) )
         {
             Add( "v2/history/" + history.Id, "AttributeValueHistorical", "Value", history.Id, Encryption.DecryptString( history.Value ), how: "Rock wrote this history row when the value was saved" );
         }

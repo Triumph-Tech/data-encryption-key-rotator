@@ -7,6 +7,18 @@ The release notes for each version are its section below, exactly as written.
 
 Every section must list all the Rock versions that version supports, grouped by major version.
 
+## 1.2.0
+
+Adds support for Rock 18.1.0, 18.2.4, 18.3.5, 18.4.1, 18.5.0, 18.6.0, 18.7.0, 18.8.1, 18.9.0 and 18.10.1.
+
+**Supported Rock versions:**
+
+* v17: 17.13.0, 17.14.1
+* v18: 18.1.0, 18.2.4, 18.3.5, 18.4.1, 18.5.0, 18.6.0, 18.7.0, 18.8.1, 18.9.0, 18.10.1
+* v19: 19.1.8, 19.2.0, 19.3.4, 19.4.4, 19.5.0, 19.6.0, 19.7.0, 19.8.1, 19.9.0, 19.10.0, 19.11.0
+
+Read the [runbook](https://github.com/Triumph-Tech/data-encryption-key-rotator/blob/v1.2.0/docs/runbook.md) before you start, and the [known gaps](https://github.com/Triumph-Tech/data-encryption-key-rotator/blob/v1.2.0/README.md#known-gaps). Always rehearse on a copy of the site's database first.
+
 ## 1.1.0
 
 Adds support for Rock 19.1.8, 19.2.0, 19.3.4, 19.4.4, 19.5.0, 19.6.0, 19.7.0, 19.8.1, 19.9.0 and 19.10.0.

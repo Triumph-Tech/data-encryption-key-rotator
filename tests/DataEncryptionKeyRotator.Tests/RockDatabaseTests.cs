@@ -143,8 +143,7 @@ namespace DataEncryptionKeyRotator.Tests
                 }
             }
 
-            // v17 has 143 to convert, 19 problems and 6 rows of plain text. 19.1.8 replaces 2 of those and adds 30. 19.11.0 replaces 3 and adds 36.
-            Assert.AreEqual( Release == "19.1.8" ? 196 : Release == "19.11.0" ? 201 : 168, checkedCount );
+            Assert.AreEqual( _expectedCounts[Release], checkedCount );
         }
 
         private static ProblemReason GetExpectedProblem( JToken item )
@@ -205,24 +204,38 @@ namespace DataEncryptionKeyRotator.Tests
             }
         }
 
+        /// <remarks>
+        /// v17 has 143 to convert, 19 problems and 6 rows of plain text. A newer release replaces some of those and adds its own, such as 2 and 28 for 18.1.0.
+        /// </remarks>
+        private static readonly Dictionary<string, int> _expectedCounts = new Dictionary<string, int>
+        {
+            ["17.14.1"] = 168,
+            ["18.1.0"] = 168 - 2 + 28,
+            ["18.2.4"] = 168 - 2 + 28,
+            ["18.3.5"] = 168 - 2 + 29,
+            ["18.10.1"] = 168 - 3 + 32,
+            ["19.1.8"] = 168 - 2 + 30,
+            ["19.11.0"] = 168 - 3 + 36
+        };
+
         private static string Release => RockSite.Load( _folder ).Version;
 
         /// <remarks>
-        /// Each v19 database is an upgraded copy of the v17 one. A v19 item replaces every v17 item for the same row.
+        /// Each v18 and v19 database is an upgraded copy of the v17 one. A newer item replaces every v17 item for the same row.
         /// </remarks>
         private static IReadOnlyList<JToken> LoadManifest()
         {
             var v17 = LoadItems( "v17" );
 
-            if ( !Release.StartsWith( "19." ) )
+            if ( Release.StartsWith( "17." ) )
             {
                 return v17;
             }
 
-            var v19 = LoadItems( Path.Combine( "v19", Release ) );
-            var replaced = new HashSet<string>( v19.Select( GetRowName ) );
+            var newer = LoadItems( Path.Combine( "v" + Release.Split( '.' )[0], Release ) );
+            var replaced = new HashSet<string>( newer.Select( GetRowName ) );
 
-            return v17.Where( i => !replaced.Contains( GetRowName( i ) ) ).Concat( v19 ).ToList();
+            return v17.Where( i => !replaced.Contains( GetRowName( i ) ) ).Concat( newer ).ToList();
         }
 
         private static IReadOnlyList<JToken> LoadItems( string folder )

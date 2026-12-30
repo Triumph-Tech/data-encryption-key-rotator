@@ -1,9 +1,9 @@
 # Has the site's own Rock.dll read every item marked "convert", with the key in web.config, and compares the results with the manifests.
 # Works before and after a rotation. Reads only. Exit code 1 if anything is wrong.
-param( [Parameter( Mandatory )][string]$RockWeb, [ValidateSet( '19.1.8', '19.11.0' )][string]$Release = '19.11.0' )
+param( [Parameter( Mandatory )][string]$RockWeb, [ValidateSet( '18.1.0', '18.2.4', '18.3.5', '18.10.1', '19.1.8', '19.11.0' )][string]$Release = '19.11.0' )
 $ErrorActionPreference = 'Stop'
 $data = Split-Path ( Split-Path $PSScriptRoot )
-$manifest = Get-Content "$data\v19\$Release\manifest.json" -Raw | ConvertFrom-Json -Depth 30
+$manifest = Get-Content "$data\v$( $Release.Split( '.' )[0] )\$Release\manifest.json" -Raw | ConvertFrom-Json -Depth 30
 $v19 = $manifest.items
 $replaced = @{}; $v19 | ForEach-Object { $replaced["$( $_.table )|$( $_.column )|$( $_.rowId )"] = 1 }
 $v17 = ( Get-Content "$data\v17\manifest.json" -Raw | ConvertFrom-Json -Depth 30 ).items | Where-Object { -not $replaced["$( $_.table )|$( $_.column )|$( $_.rowId )"] }
