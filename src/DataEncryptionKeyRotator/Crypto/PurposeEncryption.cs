@@ -5,7 +5,7 @@ using System.Text;
 namespace DataEncryptionKeyRotator.Crypto
 {
     /// <summary>
-    /// Rock's purpose-specific encryption: a value in the normal format, a
+    /// Rock's purpose-specific encryption: a normal encrypted value, a
     /// period, then an authentication code. Rock added it in 17.11.0.
     /// </summary>
     public static class PurposeEncryption
@@ -15,14 +15,15 @@ namespace DataEncryptionKeyRotator.Crypto
         /// <summary>
         /// Encrypts a value for one purpose, with a new random IV.
         /// </summary>
-        public static string Encrypt( byte[] plainBytes, RockKey key, string purpose ) => Encrypt( plainBytes, key, purpose, NormalEncryption.CreateIv );
+        public static string Encrypt( byte[] plainBytes, RockKey key, string purpose, EncryptionFormat format ) => Encrypt( plainBytes, key, purpose, format, NormalEncryption.CreateIv );
 
         /// <summary>
         /// Decrypts a value. Returns <c>false</c> if it is damaged, or if it was made with another key or purpose.
         /// </summary>
-        public static bool TryDecrypt( string encrypted, RockKey key, string purpose, out byte[] plainBytes )
+        public static bool TryDecrypt( string encrypted, RockKey key, string purpose, out byte[] plainBytes, out EncryptionFormat format )
         {
             plainBytes = null;
+            format = EncryptionFormat.V1;
 
             var separatorIndex = encrypted?.LastIndexOf( Separator ) ?? -1;
 
@@ -35,12 +36,12 @@ namespace DataEncryptionKeyRotator.Crypto
             var code = encrypted.Substring( separatorIndex + 1 );
 
             return string.Equals( code, ComputeCode( encryptedText, key, purpose ), StringComparison.Ordinal )
-                && NormalEncryption.TryDecrypt( encryptedText, key.GetPurposeEncryptionKey( purpose ), out plainBytes );
+                && NormalEncryption.TryDecrypt( encryptedText, key.GetPurposeEncryptionKey( purpose ), out plainBytes, out format );
         }
 
-        internal static string Encrypt( byte[] plainBytes, RockKey key, string purpose, Func<byte[]> createIv )
+        internal static string Encrypt( byte[] plainBytes, RockKey key, string purpose, EncryptionFormat format, Func<byte[]> createIv )
         {
-            var encryptedText = NormalEncryption.Encrypt( plainBytes, key.GetPurposeEncryptionKey( purpose ), createIv );
+            var encryptedText = NormalEncryption.Encrypt( plainBytes, key.GetPurposeEncryptionKey( purpose ), format, createIv );
 
             return encryptedText + Separator + ComputeCode( encryptedText, key, purpose );
         }

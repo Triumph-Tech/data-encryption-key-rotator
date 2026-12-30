@@ -160,7 +160,7 @@ namespace DataEncryptionKeyRotator.Conversion
             var separatorIndex = path.IndexOf( InnerSeparator, StringComparison.Ordinal );
             var outer = separatorIndex < 0 ? path : path.Substring( 0, separatorIndex );
 
-            _names = outer.Replace( "[]", ".[]" ).Split( '.' );
+            _names = outer.Replace( "[]", ".[]" ).TrimStart( '.' ).Split( '.' );
             Inner = separatorIndex < 0 ? null : new JsonPath( path.Substring( separatorIndex + InnerSeparator.Length ), kinds );
             Kinds = kinds;
         }

@@ -32,7 +32,7 @@ Replace `DataEncryptionKey` in `web.config` and re-encrypt the stored data that 
 - **A profile for each major Rock version.** A profile lists that version's encrypted columns, attributes, system settings, nested values, IdKey locations, key derivation, encryption formats and IdKey settings.
 - **Exact releases inside each profile.** Every entry names the exact release that introduced it in each major version, such as `18.8.0` and `19.8.0`, not just `18`.
 - **Shared engine.** Batching, progress, resuming, verification and `web.config` changes don't contain version checks. Differences belong in profiles.
-- **Profiles build on each other.** The v18 profile starts from v17 and lists only what was added, changed or removed. Released profiles are changed only to add a newly validated release or fix a mistake.
+- **Profiles build on each other.** The v19 profile starts from v17 and lists only what was added, changed or removed. Released profiles are changed only to add a newly validated release or fix a mistake.
 - **No reference to Rock's assemblies.** The tool has its own copy of the encryption and IdKey logic, so a Rock change can't alter how it handles older versions.
 
 ### How a location is described
@@ -63,7 +63,7 @@ new Location( "RegistrationSession.RegistrationData", "RegistrationSession", "Re
     new JsonPath( "FieldValues.* > attributeMatrixKey", Encrypted.ForPurpose( "Rock.Field.Types.MatrixFieldType.AttributeMatrixKey" ) ) ) )
 ```
 
-In a path, `[]` is every array entry and `*` is every property. ` > ` means the value is text that is itself JSON, and the rest is a path inside it. Property names match in any case, as they do in Rock.
+In a path, `[]` is every array entry, including when the whole text is an array, and `*` is every property. ` > ` means the value is text that is itself JSON, and the rest is a path inside it. Property names match in any case, as they do in Rock.
 
 - **Shapes and kinds don't depend on each other.** A kind never knows whether its value came from JSON or a plain column.
 - **One location can have several paths**, each with its own kinds. They are converted together, because they share a row.
@@ -72,7 +72,7 @@ In a path, `[]` is every array entry and `*` is every property. ` > ` means the 
 
 ### Values that change in dot releases
 
-Rock sometimes adds or changes saved values in a dot release. The data inventory records these for each one. The profile code doesn't yet, because every location is in both supported releases, 17.13.0 and 17.14.1. Add them to the code with the first release that needs them:
+Rock sometimes adds or changes saved values in a dot release. The data inventory records these for each one. The profile code doesn't yet, because every location in a profile is in all of that profile's supported releases. Add them to the code with the first release that needs them:
 
 | Field | Example |
 |-|-|
@@ -104,7 +104,9 @@ Rock has two normal encryption formats:
 
 **A new v1 value must never end in the bytes `V2`.** Rock 18.2.0 and later would treat it as v2 and fail to read it. This happens by chance about once in 65,536 values. If it does, the tool encrypts the value again with a different IV. This applies on 17.x too, so the value survives a later upgrade.
 
-This comes from reading Rock's code. The exact v2 key derivation belongs in the v18 data inventory when that version is reviewed.
+**The length shows the format.** Without the 20 bytes at the start, a v1 value is a whole number of 16-byte blocks. A v2 value has 34 more bytes, so its length can never match v1. The tool uses this instead of the ending, so it also reads a v1 value that happens to end in `V2`, which Rock 18.2.0 and later can't.
+
+The v2 key derivation is in the [v19 data inventory](data-inventory/v19.md).
 
 ### Validating a Rock release
 
@@ -309,8 +311,8 @@ Counts are rows, not individual values.
 **Normal encryption**
 
 1. If it doesn't have the encrypted format, leave it as plain text. A row with only plain text is counted as plain text.
-2. If it ends in `V2`, check the authentication code with the current key and each old key. If one matches, it is v2. Otherwise treat it as v1.
-3. For v1, decrypt with the current key and each old key, using the strict checks in the version's data inventory. If none pass, the reason is `Undecryptable`. If more than one passes with different results, it is `Ambiguous`.
+2. Use its length to tell v1 from v2. See "Encryption formats".
+3. For v2, check the authentication code with the current key and each old key. If none match, the reason is `Undecryptable`. A match is certain, so v2 can't be `Ambiguous`. For v1, decrypt with the current key and each old key, using the strict checks in the version's data inventory. If none pass, the reason is `Undecryptable`. If more than one passes with different results, it is `Ambiguous`.
 4. If the decrypted text is itself an encrypted value, convert every layer and note the row in the log. If the inner text doesn't decrypt, it only looks encrypted, so keep it as it is.
 5. Encrypt in the same format with the new key and a new random IV. If a v1 result ends in the bytes `V2`, repeat with another IV.
 6. Decrypt the result in memory and confirm it matches the original text and length.

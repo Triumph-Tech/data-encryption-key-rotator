@@ -2,7 +2,7 @@
 
 A command-line tool that replaces a Rock RMS site's `DataEncryptionKey`, re-encrypts the stored data that depends on it, and updates `web.config`.
 
-**Status:** In progress. The encryption and IdKey code matches Rock 17.13.0 and 17.14.1, and all the commands work: `scan`, `run --dry-run`, `run`, `update-config`, `status`, `cleanup` and `create-rehearsal`. `run` has been tested on made-up databases and on the Rock 17.14.1 test site, but not on a real site or on Azure SQL.
+**Status:** In progress. The encryption and IdKey code matches Rock 17.13.0, 17.14.1 and 19.11.0, and all the commands work: `scan`, `run --dry-run`, `run`, `update-config`, `status`, `cleanup` and `create-rehearsal`. `run` has been tested on made-up databases and on Rock 17.14.1 and 19.11.0 test sites, but not on a real site or on Azure SQL.
 
 ## Supported Rock versions
 
@@ -10,8 +10,9 @@ A command-line tool that replaces a Rock RMS site's `DataEncryptionKey`, re-encr
 |-|-|
 | 17.13.0 | Encryption and IdKeys checked with Rock's own code. Not yet run on a 17.13.0 site |
 | 17.14.1 | Also run on a full test site |
+| 19.11.0 | Also run on a full test site. A person still needs to review its list of saved IdKeys |
 
-The [v17 data inventory](docs/data-inventory/v17.md) lists what is converted.
+The data inventories for [v17](docs/data-inventory/v17.md) and [v19](docs/data-inventory/v19.md) list what is converted.
 
 Each new release, including dot releases, must be validated before it is supported. See [Validating a Rock release](docs/validating-a-release.md). Adding a version never removes an older one. Dropping a version is a deliberate choice, recorded in [decisions](docs/decisions.md).
 
@@ -33,7 +34,7 @@ dotnet build
 dotnet test
 ```
 
-Two more tests compare the scan and conversion with the [test database](test-data/v17/README.md). They only read, and are skipped unless you name the website folder that uses that database:
+Two more tests compare the scan and conversion with the [v17](test-data/v17/README.md) or [v19](test-data/v19/README.md) test database. They only read, and are skipped unless you name the website folder that uses one of them:
 
 ```powershell
 $env:KEY_ROTATOR_TEST_ROCK = 'C:\path\to\RockWeb'; dotnet test
@@ -49,10 +50,10 @@ $env:KEY_ROTATOR_TEST_ROCK = 'C:\path\to\RockWeb'; dotnet test
 ## Documentation
 
 - [Design](docs/design.md): how it changes data, resumes and verifies its work
-- [Data inventory](docs/data-inventory/v17.md): exactly what is converted
+- Data inventories for [v17](docs/data-inventory/v17.md) and [v19](docs/data-inventory/v19.md): exactly what is converted
 - [Runbook](docs/runbook.md): steps for running it on a site
 - [Validating a Rock release](docs/validating-a-release.md): steps for supporting another release, including jumps between versions
-- [Test data](test-data/v17/README.md): the v17 test database and what it contains
+- Test data for [v17](test-data/v17/README.md) and [v19](test-data/v19/README.md): the test databases and what they contain
 - [Decisions](docs/decisions.md): what was decided, and what is still open
 
 ## Keep secrets out of this repository

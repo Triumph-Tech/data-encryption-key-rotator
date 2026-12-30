@@ -106,11 +106,11 @@ A helper program uses the release's own compiled files to create sample data and
 
 Rock 18.2.0 added a new encryption format. A value in the old format stays in that format with the new key, because the new one is longer and might not fit some columns. Upgrading old values could be a separate option later.
 
-### 18. Releases are validated only when a site needs them
+### 18. Every release with a different profile gets a full validation
 
-**Date:** 2026-12-23
+**Date:** 2026-12-29. Replaces the decision from 2026-12-23 to validate only the releases that a site needs.
 
-This repository may go untouched until another church needs it, on any release. Validation can jump to any release, but the source review covers every release tag in between, so data saved by a skipped release isn't missed. The cost is that a site on an unvalidated release has to wait for validation. See [Validating a Rock release](validating-a-release.md).
+A release that stores something new, or stores it in a new format, is tested on a database with sample data. A release that stores the same things as a validated one gets only the quick check with Rock's own code. The source review covers every release in between, so data saved by a skipped release isn't missed. A release a site is waiting for can go first. See [Validating a Rock release](validating-a-release.md).
 
 ### 19. "Introduced in" is recorded for each major version
 
@@ -165,3 +165,15 @@ The runbook stops Rock before the backup, rehearsal and scans, instead of prepar
 **Date:** 2026-12-23
 
 Sent emails and error details can be dozens of gigabytes and have nothing to convert. They also contain person tokens, which scan would list as needing work by hand. The list is short, reviewed for each release, shown during every scan and never includes plugin tables. The accepted risk is that scan can't report encrypted data that a plugin saved in one of those columns.
+
+### 28. Rock 19.11.0 is supported before earlier 18.x and 19.x releases
+
+**Date:** 2026-12-29
+
+A site on 19.11.0 needs the tool. The source review covered every 18.x and 19.x release up to it, but only 19.11.0 was validated. The others follow, starting with the ones that have a different profile.
+
+### 29. Saved filters are converted when a stale one would hide data
+
+**Date:** 2026-12-29
+
+Two blocks added in 18.x and 19.x save IdKeys as a filter for a list. With an old IdKey, the list would look empty. These are converted. Other saved filters only go back to their defaults, so decision 12 still applies to them.

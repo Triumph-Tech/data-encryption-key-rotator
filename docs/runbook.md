@@ -51,6 +51,8 @@ If anything writes to the database after this, start again from the backup in th
    DataEncryptionKeyRotator.exe run --rock D:\rehearsal\site --run-file D:\rehearsal\full.json --key-file D:\rehearsal\key.json
    ```
 
+`BadIdKey` problems in AI chat anchors and in the Notes and Notification Message List filters are usually harmless. They refer to a person, group or type that has since been deleted.
+
 Fix or accept every problem before going on. The rehearsal makes its own new key. **Don't use its key file for the real run.**
 
 ## Step 3: Convert the real database
@@ -134,4 +136,6 @@ Tell the site about these before starting.
 - Bookmarks and integrations that use IdKeys stop working.
 - Anonymous visitor tracking and personalization reset.
 - Some saved list filters go back to their defaults.
+- People signed in to other apps through Rock may need to sign in to them again.
+- AI chats started before the rotation may not find records they mentioned earlier. New chats are fine.
 - Logins in progress must be restarted. So must registrations, except those waiting on an external payment page, which are converted.

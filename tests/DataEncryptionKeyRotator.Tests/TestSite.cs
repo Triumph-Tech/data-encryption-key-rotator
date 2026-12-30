@@ -66,7 +66,7 @@ INSERT INTO [Device] VALUES ( 7 );";
 
         public string ConnectionString => SqlServerContainer.GetConnectionString( _database );
 
-        public static string Encrypt( string text, string key = CurrentKeyText ) => NormalEncryption.Encrypt( Encoding.UTF8.GetBytes( text ), new RockKey( key ) );
+        public static string Encrypt( string text, string key = CurrentKeyText, EncryptionFormat format = EncryptionFormat.V1 ) => NormalEncryption.Encrypt( Encoding.UTF8.GetBytes( text ), new RockKey( key ), format );
 
         public void Execute( string sql, params object[] values ) => Execute( _database, sql, values );
 

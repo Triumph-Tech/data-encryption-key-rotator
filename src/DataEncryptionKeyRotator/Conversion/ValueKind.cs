@@ -111,10 +111,11 @@ namespace DataEncryptionKeyRotator.Conversion
             public override ValueResult Convert( string value, ConversionContext context )
             {
                 byte[] plain = null;
+                var format = EncryptionFormat.V1;
 
                 foreach ( var key in context.OldKeys )
                 {
-                    if ( !NormalEncryption.TryDecrypt( value, key, out var candidate ) )
+                    if ( !NormalEncryption.TryDecrypt( value, key, out var candidate, out format ) )
                     {
                         continue;
                     }
@@ -153,9 +154,9 @@ namespace DataEncryptionKeyRotator.Conversion
                     }
                 }
 
-                var converted = NormalEncryption.Encrypt( plain, context.NewKey );
+                var converted = NormalEncryption.Encrypt( plain, context.NewKey, format );
 
-                ThrowIfChanged( NormalEncryption.TryDecrypt( converted, context.NewKey, out var check ), plain, check );
+                ThrowIfChanged( NormalEncryption.TryDecrypt( converted, context.NewKey, out var check, out _ ), plain, check );
 
                 return ValueResult.Converted( converted, isDoubleEncrypted );
             }
@@ -176,11 +177,11 @@ namespace DataEncryptionKeyRotator.Conversion
             {
                 foreach ( var key in context.OldKeys )
                 {
-                    if ( PurposeEncryption.TryDecrypt( value, key, _purpose, out var plain ) )
+                    if ( PurposeEncryption.TryDecrypt( value, key, _purpose, out var plain, out var format ) )
                     {
-                        var converted = PurposeEncryption.Encrypt( plain, context.NewKey, _purpose );
+                        var converted = PurposeEncryption.Encrypt( plain, context.NewKey, _purpose, format );
 
-                        ThrowIfChanged( PurposeEncryption.TryDecrypt( converted, context.NewKey, _purpose, out var check ), plain, check );
+                        ThrowIfChanged( PurposeEncryption.TryDecrypt( converted, context.NewKey, _purpose, out var check, out _ ), plain, check );
 
                         return ValueResult.Converted( converted );
                     }

@@ -43,7 +43,8 @@ namespace DataEncryptionKeyRotator.Profiles
 
         /// <summary>
         /// Attributes that hold encrypted values: two field types, the Power BI
-        /// attributes, and the settings Rock encrypts at startup.
+        /// attributes, the Google server key added in Rock 18, and the settings
+        /// Rock encrypts at startup.
         /// </summary>
         private const string EncryptedAttributeIds = @"
 SELECT a.[Id]
@@ -52,7 +53,7 @@ INNER JOIN [FieldType] f ON f.[Id] = a.[FieldTypeId]
 LEFT JOIN [EntityType] e ON e.[Id] = a.[EntityTypeId]
 LEFT JOIN [EntityType] q ON a.[EntityTypeQualifierColumn] = 'EntityTypeId' AND a.[EntityTypeQualifierValue] = CAST( q.[Id] AS VARCHAR(20) )
 WHERE f.[Guid] IN ( '36167F3E-8CB2-44F9-9022-102F171FBC9A', '4722C99A-C078-464A-968F-13AB5E8E318F' )
-    OR a.[Guid] IN ( '7DEF24AA-C538-88BB-4781-10E161FE448C', '61D179A4-122A-99AF-4FA3-F21618E48CEE', '6693F13D-54A3-408C-4CFE-3F57AF8BBD52' )
+    OR a.[Guid] IN ( '7DEF24AA-C538-88BB-4781-10E161FE448C', '61D179A4-122A-99AF-4FA3-F21618E48CEE', '6693F13D-54A3-408C-4CFE-3F57AF8BBD52', 'B2CAB2A1-BFFD-ADB4-4DEC-7D762BC2793F' )
     OR ( ISNULL( a.[EntityTypeQualifierColumn], '' ) = '' AND (
         ( e.[Name] = 'Rock.Communication.Transport.MailgunHttp' AND a.[Key] IN ( 'APIKey', 'HTTPWebhookSigningKey' ) )
         OR ( e.[Name] = 'Rock.Communication.Transport.Twilio' AND a.[Key] = 'Token' )
@@ -98,15 +99,12 @@ WHERE d.[Guid] = 'F986008C-99BB-4C48-8A6E-38C8A121D75B'
                 MobileCheckInSetting( "Kiosk", Shape.Whole( new IdKeyKind( "Device" ) ) )
             };
 
-            locations.AddRange( _systemSettings.Select( key => new Location(
-                $"System setting {key}",
-                "Attribute",
-                "DefaultValue",
-                $"t.[Id] IN ( {SystemSettingIds( key )} )",
-                key == ChatConfiguration ? Shape.Json( new JsonPath( "ApiSecret", Encrypted.Normal ) ) : null ) ) );
+            locations.AddRange( _systemSettings.Select( key => SystemSetting( key, key == ChatConfiguration ? Shape.Json( new JsonPath( "ApiSecret", Encrypted.Normal ) ) : null ) ) );
 
             return new Profile( "v17", new[] { "17.13.0", "17.14.1" }, locations, _skipped );
         }
+
+        internal static Location SystemSetting( string key, Shape shape = null ) => new Location( $"System setting {key}", "Attribute", "DefaultValue", $"t.[Id] IN ( {SystemSettingIds( key )} )", shape );
 
         private static Location MobileCheckInSetting( string key, Shape shape )
         {

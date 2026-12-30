@@ -49,7 +49,7 @@ namespace DataEncryptionKeyRotator.Scanning
                 : ValueMatch.NotDecrypted;
         }
 
-        private static bool Decrypts( string value, IReadOnlyList<RockKey> keys ) => keys.Any( k => NormalEncryption.TryDecrypt( value, k, out _ ) );
+        private static bool Decrypts( string value, IReadOnlyList<RockKey> keys ) => keys.Any( k => NormalEncryption.TryDecrypt( value, k, out _, out _ ) );
 
         private static string Unescape( string value ) => _escape.Replace( value, m => ( ( char ) Convert.ToInt32( m.Groups[1].Value, 16 ) ).ToString() ).Replace( "\\/", "/" );
     }
