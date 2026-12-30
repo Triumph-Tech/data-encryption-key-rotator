@@ -1,0 +1,189 @@
+# Validating a Rock release
+
+Follow these steps when a site needs the tool and its Rock release isn't supported yet. They are written for someone who hasn't touched this repository in a year or more.
+
+**Validate only the release that's needed.** You don't have to keep up with every Rock release, and you can jump from any release to any other, such as from 17.14.1 to 21.7.
+
+## What to expect
+
+| What changed since the last validated release | Work |
+|-|-|
+| Nothing relevant | Add the release to the profile and generate its sample file |
+| A new place that stores encrypted values or IdKeys | Also add a profile entry and a test example |
+| A new way to store or encrypt values | Also write new code and tests |
+| A new major version | Also check the assumptions in step 4 and create its profile and test database |
+
+## Validated releases
+
+| Release | Compared with | Date | Rock commit | Test database backup | Notes |
+|-|-|-|-|-|-|
+| 17.14.1 | First release | 2026-12-23 | `54123e3320` | In SQL Server's backup folder on the developer PC | Run on the v17 test database, and Rock read the results |
+| 17.13.0 | 17.14.1 | 2026-12-23 | `a10b708a74` | None needed | No new locations. Rock 17.13.0 leaves more settings as plain text |
+
+The source review (step 3) is already done for every release from 17.1.5 to 17.14.1. To add an earlier one, start at step 5.
+
+## What you need
+
+- The site's **exact** release, from the file version of `bin\Rock.Version.dll`, such as `21.7.0`.
+- Rock's source code with all release tags. Run `git fetch --tags` first.
+- A built copy of that exact release, including its `bin` folder.
+- For a new major version or a new location, the closest earlier test database backup **and its `web.config`**. The backup can't be decrypted without the key in that file.
+
+Rock's source and the built copy are only read. Never commit a real key, a `web.config` or a database backup to this repository.
+
+## Step 1: Confirm the tool still works
+
+Before changing anything, build the tool and run all its tests. If something fails because of an old library or .NET version, fix that first, in its own commit. Don't drop support for an older Rock version to fix it.
+
+## Step 2: Choose what to compare with
+
+Compare with the closest validated release **in the same major version**. If there isn't one, use the newest validated release from the closest earlier major version.
+
+Then compare **every release tag in between**, not only the first and last. Rock may have started saving something in 18.3 and stopped in 19.1. A site on 21.7 could still have that data, but comparing only 17.14.1 with 21.7 would miss it.
+
+| Validated so far | Site is on | Compare with | Tags to include |
+|-|-|-|-|
+| 17.14.1 | 17.15.0 | 17.14.1 | 17.x after 17.14.1, up to 17.15.0 |
+| 17.14.1 | 18.10.1 | 17.14.1 | All later 17.x, then 18.x up to 18.10.1 |
+| 17.14.1 | 21.7.0 | 17.14.1 | All later 17.x, all 18.x, 19.x and 20.x, then 21.x up to 21.7.0 |
+| 17.14.1 and 21.7.0 | 18.10.1 | 17.14.1 | All later 17.x, then 18.x up to 18.10.1 |
+| 18.10.1 | 18.3.5 | 18.10.1 | 18.x from 18.3.5 to 18.10.1 |
+
+**Don't assume a higher version number is newer.** Rock adds the same change to several major versions at different times. These are real examples:
+
+| Change | 17.x | 18.x | 19.x |
+|-|-|-|-|
+| New v2 encryption format | Not added | 18.2.0 | Before the first 19.0 alpha |
+| Purpose-specific encryption | 17.11.0 | 18.7.0 | 19.7.0 |
+| Registration signatures use it | 17.12.0 | 18.8.0 | 19.8.0 |
+| Settings encrypted at startup | 17.13.0 | 18.9.0 | 19.9.0 |
+
+An 18.3 site has v2 encryption but not the changes from 17.12. Record a separate "introduced in" release for each major version.
+
+## Step 3: Review the source
+
+Run the comparison script on the tags from step 2. For each tag, it lists what was added, changed or removed in:
+
+- `Rock/Security/Encryption.cs`, `Rock/Utility/IdHasher.cs` and the Hashids library version
+- every call to Rock's encryption and decryption methods
+- `Rock/Utility/SecretAttributeEncryptor.cs`, the list of settings Rock encrypts at startup
+- C# objects saved as JSON, including Additional Settings, system settings, global attributes, block settings and model columns
+- code that saves or decodes IdKeys
+
+Then review what it found:
+
+1. For each new or changed encryption call, follow the value to where it is saved. Values used only in links, cookies or page state don't need converting.
+2. Look inside saved objects, including JSON inside JSON.
+3. For each new IdKey, find out whether it is saved to the database and which table it refers to.
+4. Find the first release in **each major version** that has the change. Use release tags, not commit dates, because changes are copied between branches.
+5. Check that Rock still uses the same columns to mark display copies as out of date, and that its job still rebuilds them.
+6. Check that nothing decrypts what is saved in the profile's skipped columns, other than links in sent messages.
+
+Claude can do the first pass. **A person must then review the list of saved IdKeys.** The unknown data scan finds missed encrypted values, but nothing in the tool can find a missed IdKey.
+
+**Result:** an updated file in [data-inventory](data-inventory/), with what was reviewed. A new major version gets its own file that lists only the differences from the earlier one, including anything found in major versions that were skipped.
+
+## Step 4: Check the tool's assumptions
+
+Do this for every new major version. For a dot release, check only what the comparison shows has changed.
+
+- [ ] `DataEncryptionKey` and old keys are still in `web.config`, with the same names and format.
+- [ ] `bin\Rock.Version.dll` still exists, and its file version is the exact release.
+- [ ] Rock still uses SQL Server, and `web.config` still leads to the connection string.
+- [ ] The key derivation, encryption formats and IdKey settings match the profile.
+- [ ] Rock still runs on .NET Framework, so the helper can load its files.
+- [ ] The operator can still take Rock offline as the runbook describes.
+
+**Expect the .NET item to change in a later version.** Rock's `develop` branch already has code for running on newer .NET, where the key doesn't come from `web.config`. If any item fails, update the design and get it reviewed before writing code.
+
+## Step 5: Update the profile
+
+1. Add the release to the profile's list of supported releases. For a new major version, create a profile that builds on the closest earlier one.
+2. Add an entry for each new location, with its rows, shape, kind and "introduced in" releases.
+3. Keep every older entry and format. Upgraded sites can still have that data.
+
+Add a new shape or kind only if a real Rock value needs one. If you need version checks outside a profile, stop and rethink the approach.
+
+**Validating one release doesn't support the ones around it.** After adding 21.7.0, the tool still refuses 21.6.0 and all of 20.x until each is validated. Most of the review is already done by then, so adding them is quick.
+
+## Step 6: Create the sample file and check it with Rock
+
+A separate **helper program**, `tools/RockSamples`, loads `Rock.dll` and its dependencies from the release's `bin` folder and uses made-up keys. It is never part of the shipped tool, which has no reference to Rock.
+
+1. **Create the sample file.** The last folder's name must be the exact release.
+
+   ```powershell
+   dotnet run --project tools/RockSamples -- create C:\path\to\RockWeb\Bin test-data\v21\21.7.0
+   ```
+
+   Rock encrypts the samples, and `encryption.json` contains:
+   - encrypted text, with the key, IV and original text
+   - purpose-specific values, if the release has them
+   - Ids and their IdKeys
+   - values from old keys, and damaged values
+   - both encryption formats, from 18.2.0 on. The tool and helper don't handle v2 yet, so add it to both when validating the first release that has it
+2. **Have Rock read the tool's output.** The tool converts every sample to a new key, and encrypts 2,000 random values. The helper then gives Rock only the new key and confirms that it reads each one correctly. The result is saved in `rock-reads-tool.json`.
+
+   ```powershell
+   dotnet run --project tools/RockSamples -- check C:\path\to\RockWeb\Bin test-data\v21\21.7.0
+   ```
+
+   This is needed once per release, because the unit tests cover later changes to the tool.
+
+3. **Add the release** to the `SampleFiles_IncludeEverySupportedRelease` test, then run all the tests. They find the new file on their own.
+
+**Unit tests use only the sample files**, so they never need Rock's source, compiled files or a database. They check both directions:
+
+- **Reading:** the tool decrypts Rock's values to exactly the same text.
+- **Writing:** given the same key, IV and text, the tool produces exactly the same encrypted text. The IV is the only random part of either format. Real runs always use a new random IV.
+
+Sample files are never replaced. If one is wrong, find out why before deleting it.
+
+### Building only what the helper needs
+
+The helper needs `Rock.dll` and the libraries beside it, not a working website. With Visual Studio installed, building one project is enough, and it doesn't need Node. Use a separate copy of Rock's source with the release tag checked out.
+
+```powershell
+$solution = "/p:SolutionDir=C:\RockBuild\"
+MSBuild.exe Rock\Rock.csproj /t:Restore /p:RestorePackagesConfig=true $solution
+MSBuild.exe Rock\Rock.csproj /t:Build /p:Configuration=Debug $solution
+```
+
+Then use `C:\RockBuild\Rock\bin\Debug` as the `bin` folder.
+
+## Step 7: Test on a database
+
+| Situation | What to do |
+|-|-|
+| Dot release with no new locations | Skip this step |
+| New location in the same major version | Restore that version's test database, upgrade it to the release, and add examples of the new data |
+| New major version | Restore the closest earlier test database, upgrade it to the release, and add examples of the new data |
+
+**Upgrade the old test database instead of starting fresh.** It then has data saved by both the old and new versions, as a real upgraded site would.
+
+1. Restore the database and put its `DataEncryptionKey` in the new site's `web.config`.
+2. Start Rock so it upgrades the database. Starting Rock also encrypts some plain-text settings, so update the manifest to match.
+3. Add an example of each new location through Rock itself, not with SQL, and add it to the manifest.
+4. Back up the database and its `web.config` **before** testing the tool. Keep them somewhere private.
+5. Run a full `scan`, `run --dry-run`, then `run`. Compare the results with the manifest, as `RockDatabaseTests` does for v17, and complete the checks in the [runbook](runbook.md).
+
+The [v17 test data](../test-data/v17/README.md) shows how the first test database and manifest were made.
+
+## Step 8: Finish
+
+- [ ] All tests pass for **every** supported release, not only the new one.
+- [ ] A person has reviewed the changes to the inventory and profile, especially saved IdKeys.
+- [ ] The table under "Validated releases" has a new row, including where the backup is kept.
+- [ ] The supported versions in the [README](../README.md) match the profiles.
+- [ ] Any choice that affects other versions is in [decisions](decisions.md).
+- [ ] A new version of the tool is built.
+
+The site still needs its own full scan, dry run and rehearsal from the [runbook](runbook.md). Validation shows that the tool works with that Rock release. It doesn't show what plugins or custom work have stored on that site.
+
+## Keeping this small
+
+- **Validate a release only when a site needs it.**
+- **Keep one test database per major version**, not one per dot release.
+- **Build the comparison script with the first version of the tool.** Without it, every step 3 is manual.
+- **Keep differences between Rock versions in profiles**, never in the shared engine.
+- **Never add an option to skip the release check.** In an emergency, follow these steps instead.

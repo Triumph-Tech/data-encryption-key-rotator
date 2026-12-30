@@ -1,0 +1,13 @@
+# Files from real sites. These can contain secrets.
+web.config
+web.*.config
+*.key
+*.bak
+*.bacpac
+/reports/
+
+# Build output
+bin/
+obj/
+.vs/
+*.user

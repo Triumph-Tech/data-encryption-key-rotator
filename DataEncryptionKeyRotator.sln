@@ -1,0 +1,62 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DataEncryptionKeyRotator", "src\DataEncryptionKeyRotator\DataEncryptionKeyRotator.csproj", "{8DD85F97-494F-4F80-BDB9-A67C5D39B3D3}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RockSamples", "tools\RockSamples\RockSamples.csproj", "{9FA7CB78-B25D-4A19-8E36-71940E9D2B9C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DataEncryptionKeyRotator.Tests", "tests\DataEncryptionKeyRotator.Tests\DataEncryptionKeyRotator.Tests.csproj", "{05AA3B8F-EA62-4C0C-B20E-D3F2F9513880}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Debug|x64 = Debug|x64
+		Debug|x86 = Debug|x86
+		Release|Any CPU = Release|Any CPU
+		Release|x64 = Release|x64
+		Release|x86 = Release|x86
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{8DD85F97-494F-4F80-BDB9-A67C5D39B3D3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8DD85F97-494F-4F80-BDB9-A67C5D39B3D3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8DD85F97-494F-4F80-BDB9-A67C5D39B3D3}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{8DD85F97-494F-4F80-BDB9-A67C5D39B3D3}.Debug|x64.Build.0 = Debug|Any CPU
+		{8DD85F97-494F-4F80-BDB9-A67C5D39B3D3}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{8DD85F97-494F-4F80-BDB9-A67C5D39B3D3}.Debug|x86.Build.0 = Debug|Any CPU
+		{8DD85F97-494F-4F80-BDB9-A67C5D39B3D3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8DD85F97-494F-4F80-BDB9-A67C5D39B3D3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8DD85F97-494F-4F80-BDB9-A67C5D39B3D3}.Release|x64.ActiveCfg = Release|Any CPU
+		{8DD85F97-494F-4F80-BDB9-A67C5D39B3D3}.Release|x64.Build.0 = Release|Any CPU
+		{8DD85F97-494F-4F80-BDB9-A67C5D39B3D3}.Release|x86.ActiveCfg = Release|Any CPU
+		{8DD85F97-494F-4F80-BDB9-A67C5D39B3D3}.Release|x86.Build.0 = Release|Any CPU
+		{9FA7CB78-B25D-4A19-8E36-71940E9D2B9C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9FA7CB78-B25D-4A19-8E36-71940E9D2B9C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9FA7CB78-B25D-4A19-8E36-71940E9D2B9C}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{9FA7CB78-B25D-4A19-8E36-71940E9D2B9C}.Debug|x64.Build.0 = Debug|Any CPU
+		{9FA7CB78-B25D-4A19-8E36-71940E9D2B9C}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{9FA7CB78-B25D-4A19-8E36-71940E9D2B9C}.Debug|x86.Build.0 = Debug|Any CPU
+		{9FA7CB78-B25D-4A19-8E36-71940E9D2B9C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9FA7CB78-B25D-4A19-8E36-71940E9D2B9C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9FA7CB78-B25D-4A19-8E36-71940E9D2B9C}.Release|x64.ActiveCfg = Release|Any CPU
+		{9FA7CB78-B25D-4A19-8E36-71940E9D2B9C}.Release|x64.Build.0 = Release|Any CPU
+		{9FA7CB78-B25D-4A19-8E36-71940E9D2B9C}.Release|x86.ActiveCfg = Release|Any CPU
+		{9FA7CB78-B25D-4A19-8E36-71940E9D2B9C}.Release|x86.Build.0 = Release|Any CPU
+		{05AA3B8F-EA62-4C0C-B20E-D3F2F9513880}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{05AA3B8F-EA62-4C0C-B20E-D3F2F9513880}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{05AA3B8F-EA62-4C0C-B20E-D3F2F9513880}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{05AA3B8F-EA62-4C0C-B20E-D3F2F9513880}.Debug|x64.Build.0 = Debug|Any CPU
+		{05AA3B8F-EA62-4C0C-B20E-D3F2F9513880}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{05AA3B8F-EA62-4C0C-B20E-D3F2F9513880}.Debug|x86.Build.0 = Debug|Any CPU
+		{05AA3B8F-EA62-4C0C-B20E-D3F2F9513880}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{05AA3B8F-EA62-4C0C-B20E-D3F2F9513880}.Release|Any CPU.Build.0 = Release|Any CPU
+		{05AA3B8F-EA62-4C0C-B20E-D3F2F9513880}.Release|x64.ActiveCfg = Release|Any CPU
+		{05AA3B8F-EA62-4C0C-B20E-D3F2F9513880}.Release|x64.Build.0 = Release|Any CPU
+		{05AA3B8F-EA62-4C0C-B20E-D3F2F9513880}.Release|x86.ActiveCfg = Release|Any CPU
+		{05AA3B8F-EA62-4C0C-B20E-D3F2F9513880}.Release|x86.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

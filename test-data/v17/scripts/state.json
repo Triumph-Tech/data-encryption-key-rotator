@@ -1,0 +1,343 @@
+{
+  "pageGuid": "6bc5038a-3536-4bfc-9087-351228ea6577",
+  "blocks": {
+    "mobileNeverConfigured": {
+      "id": 1576,
+      "guid": "c39417ad-1702-40d7-904b-07c752ed559f"
+    },
+    "mobileMissingArea": {
+      "id": 1575,
+      "guid": "ec61fa3b-b1a7-4899-a16a-ccebdc3917c2",
+      "saved": true
+    },
+    "mobileComplete": {
+      "id": 1573,
+      "guid": "ac3b1d07-8d4e-4efe-9f67-e3ecbcbf11a5",
+      "saved": true
+    },
+    "registrationEntry": {
+      "id": 1568,
+      "guid": "e458e9d8-9f1e-4cc3-9c22-3dedd698af3a"
+    },
+    "linkageList": {
+      "id": 1572,
+      "guid": "90861fee-b05e-4d76-8a38-024e926e0171"
+    },
+    "mobileKioskOnly": {
+      "id": 1574,
+      "guid": "50ba937c-0191-42ab-b166-84a2d66ba848",
+      "saved": true
+    },
+    "workflowList": {
+      "id": 1569,
+      "guid": "4b1d2824-89ed-453c-b29c-455d8b491db8"
+    },
+    "attributes": {
+      "id": 1567,
+      "guid": "074b96a3-2f68-469d-814b-354c60e6e3df"
+    },
+    "stepTypeList": {
+      "id": 1570,
+      "guid": "c257bda4-a9b9-4724-b4f4-5b76806a483a"
+    },
+    "calendarItemList": {
+      "id": 1571,
+      "guid": "c9a569f5-bb30-4f96-8858-b80a25055896"
+    }
+  },
+  "pageId": 871,
+  "fpd": [
+    {
+      "note": null,
+      "id": 1135,
+      "name": "normal",
+      "values": {
+        "ExpirationMonth": 1,
+        "ExpirationYear": 2031,
+        "NameOnCard": "Testy McTestface",
+        "AccountNumberMasked": "************0000"
+      }
+    },
+    {
+      "note": null,
+      "id": 1136,
+      "name": "unicode",
+      "values": {
+        "ExpirationMonth": 12,
+        "ExpirationYear": 2029,
+        "NameOnCard": "Zoë Ñandú, 日本語, Привет, 🔑👪 (made up)",
+        "AccountNumberMasked": "************0000"
+      }
+    },
+    {
+      "note": "159 bytes is the longest name that fits. It encrypts to 240 characters. One more byte needs 264, and the column holds 256.",
+      "id": 1137,
+      "name": "longest",
+      "values": {
+        "ExpirationMonth": 9,
+        "ExpirationYear": 2099,
+        "NameOnCard": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN",
+        "AccountNumberMasked": "************0000"
+      }
+    },
+    {
+      "note": null,
+      "id": 1138,
+      "name": "twoDigitYear",
+      "values": {
+        "ExpirationMonth": 7,
+        "ExpirationYear": 30,
+        "NameOnCard": "Two Digit Year",
+        "AccountNumberMasked": "************0000"
+      }
+    },
+    {
+      "note": null,
+      "id": 1139,
+      "name": "emptyName",
+      "values": {
+        "ExpirationMonth": 4,
+        "ExpirationYear": 2028,
+        "NameOnCard": "",
+        "AccountNumberMasked": "************0000"
+      }
+    },
+    {
+      "note": null,
+      "id": 1140,
+      "name": "noCardData",
+      "values": {
+        "AccountNumberMasked": "************0000"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": 1134,
+      "name": "normal",
+      "m": "d000000000d0000000001c 1001",
+      "p": "000000000_0000000001_1001"
+    },
+    {
+      "id": 1135,
+      "name": "second",
+      "m": "d000000000d0000000002c 1002",
+      "p": "000000000_0000000002_1002"
+    },
+    {
+      "id": 1136,
+      "name": "badRead",
+      "m": "d0000!0000d00!0c",
+      "p": ""
+    },
+    {
+      "id": 1137,
+      "name": "empty",
+      "m": "",
+      "p": ""
+    }
+  ],
+  "attributes": {
+    "campusSecret": 8121,
+    "groupSecret": 8120,
+    "personPassword": 8118,
+    "campusSsn": 8122,
+    "globalSecret": 8123,
+    "personSsn": 8119,
+    "personSecret": 8117,
+    "itemText": 8133,
+    "itemSecret": 8134,
+    "personMatrix": 8135,
+    "registrationMatrix": 8136,
+    "registrantSecret": 8137,
+    "registrantSsn": 8138
+  },
+  "workflowId": 1,
+  "workflowSsnValueId": 10665,
+  "historyDone": true,
+  "powerBiId": 1378,
+  "nmiGatewayId": 5,
+  "aiProviderId": 2,
+  "reg": {
+    "freeTemplate": 8,
+    "freeForm": 7,
+    "paidFieldFirst": 31,
+    "redirectGateway": 6,
+    "typedTemplate": 4,
+    "paidFieldEmail": 33,
+    "freeFieldLast": 26,
+    "freeFieldSecret": 29,
+    "paidFieldLast": 32,
+    "matrixId": 2,
+    "matrixValueIds": [
+      10716,
+      10718
+    ],
+    "freeInstance": 2,
+    "freeFieldMatrix": 28,
+    "matrixTemplate": 2,
+    "freeFieldEmail": 27,
+    "drawnTemplate": 3,
+    "freeFieldSsn": 30,
+    "paidTemplate": 9,
+    "freeFieldFirst": 25,
+    "paidInstance": 3,
+    "paidForm": 8,
+    "paidFieldMatrix": 34,
+    "sessions": {
+      "drawnWithMatrix": {
+        "how": "Registration Entry block, SignDocument then PersistSession",
+        "id": 1,
+        "method": "rock"
+      },
+      "severalRegistrants": {
+        "how": "Registration Entry block, SignDocument then PersistSession",
+        "id": 2,
+        "method": "rock"
+      },
+      "waitingOnPayment": {
+        "how": "Registration Entry block, GetPaymentRedirect with the Test Redirection gateway",
+        "id": 3,
+        "method": "rock"
+      },
+      "noSignature": {
+        "how": "Registration Entry block, PersistSession",
+        "id": 4,
+        "method": "rock"
+      },
+      "editingRegistration": {
+        "method": "rock",
+        "id": 5,
+        "how": "Registration Entry block, loaded a saved registration then PersistSession"
+      },
+      "preUpgradeNormalFormat": {
+        "id": 6,
+        "method": "sql",
+        "how": "SQL insert. Signature in the normal format and a matrix answer with no attributeMatrixKey, as written before 17.12.0.",
+        "problem": ""
+      },
+      "preUpgradeSeveralRegistrants": {
+        "id": 7,
+        "method": "sql",
+        "how": "SQL insert. Two signatures in the normal format, as written before 17.12.0.",
+        "problem": ""
+      },
+      "oddFormatting": {
+        "id": 8,
+        "method": "sql",
+        "how": "SQL insert. Indented JSON with an unknown property, a number written as 1.50, and the signature written with \\u002B and \\/ escapes.",
+        "problem": ""
+      },
+      "oneBadSignature": {
+        "id": 9,
+        "method": "sql",
+        "how": "SQL insert. The second signature was made with a random key that nobody has. The first is good.",
+        "problem": "A signature that no key decrypts"
+      },
+      "oneTamperedMatrixKey": {
+        "id": 10,
+        "method": "sql",
+        "how": "SQL insert. The authentication code of the matrix key was changed. Both signatures are good.",
+        "problem": "A purpose-encrypted value whose authentication code is wrong"
+      },
+      "truncatedJson": {
+        "id": 11,
+        "method": "sql",
+        "how": "SQL insert. The JSON is cut off after 80 percent of its length.",
+        "problem": "Damaged JSON"
+      },
+      "damagedMatrixJson": {
+        "id": 12,
+        "method": "sql",
+        "how": "SQL insert. The outer JSON is good. The matrix answer inside it is not valid JSON.",
+        "problem": "Damaged JSON inside a matrix answer"
+      },
+      "emptyData": {
+        "id": 13,
+        "method": "sql",
+        "how": "SQL insert. RegistrationData is an empty string.",
+        "problem": ""
+      },
+      "nullData": {
+        "id": 14,
+        "method": "sql",
+        "how": "SQL insert. RegistrationData is NULL.",
+        "problem": ""
+      }
+    },
+    "freeSubmitted": {
+      "guid": "7206f91b-d945-4819-ab2b-e036bc1438a9",
+      "session": "4afaf87f-d8cf-495f-8e77-7015a2321d10",
+      "registrationId": 2,
+      "signatureDocumentId": 1
+    },
+    "paidSubmitted": {
+      "guid": "f4c73136-246a-4169-a4d1-cc00423bcd51",
+      "session": "37466252-3211-4b8e-99d7-d1b841092833",
+      "registrationId": 3,
+      "signatureDocumentId": 2
+    }
+  },
+  "checkin": {
+    "volunteer": 10740,
+    "noAreas": 10741,
+    "damagedJson": 10745,
+    "missingArea": 10743,
+    "notAnIdKey": 10744,
+    "weekend": 10739,
+    "missingTemplate": 10742
+  },
+  "sql": {
+    "settingsDone": true,
+    "badInvalidUtf8": 10763,
+    "sdBad": 5,
+    "badRandomKey": 10762,
+    "sdNull": 3,
+    "badSsn": 10765,
+    "badHistory": 53,
+    "pluginDone": true,
+    "sdShort": 4,
+    "badCutShort": 10764,
+    "storeKey": 8159,
+    "badCard": 1146,
+    "pluginRows": true
+  },
+  "startup": {
+    "job": 158,
+    "observability": {
+      "text": "fake-observability-key^api-key",
+      "id": 8126
+    },
+    "Twilio Token": {
+      "text": "fake-twilio-token",
+      "id": 10767
+    },
+    "SendGrid APIKey": {
+      "text": "SG.fake-sendgrid-key",
+      "id": 10768
+    },
+    "powerBiAccount": 1386,
+    "SmartyStreets AuthToken": {
+      "text": "fake-smarty-component-token",
+      "id": 10769
+    },
+    "SMTP Password": {
+      "text": "fake-smtp-password",
+      "id": 10766
+    },
+    "Power BI AccessToken": {
+      "text": "fake.startup.token.Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-Qw3-",
+      "id": 10770
+    },
+    "IndexRockSite Password": {
+      "text": "fake-index-password",
+      "id": 10771
+    },
+    "late": {
+      "Mailgun APIKey": 10774,
+      "RabbitMq Password": 10773,
+      "AzureServiceBus AccessKey": 10775
+    }
+  },
+  "idKeyHistory": true
+}
