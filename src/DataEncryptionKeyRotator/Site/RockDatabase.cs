@@ -34,7 +34,7 @@ namespace DataEncryptionKeyRotator.Site
         /// </summary>
         public void ConfirmAllTablesAreVisible()
         {
-            if ( Query( "SELECT HAS_PERMS_BY_NAME( DB_NAME(), 'DATABASE', 'SELECT' )", r => r.GetInt32( 0 ) ).Single() != 1 )
+            if ( Query( "SELECT HAS_PERMS_BY_NAME( QUOTENAME( DB_NAME() ), 'DATABASE', 'SELECT' )", r => r.GetInt32( 0 ) ).Single() != 1 )
             {
                 throw new ToolException( "The login in web.config can't read every table in this database, so a scan could miss encrypted data." );
             }

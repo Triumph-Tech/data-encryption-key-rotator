@@ -40,7 +40,8 @@ INSERT INTO [EntityType] VALUES ( 1, 'Rock.Model.Person' ), ( 2, 'Rock.Model.Ser
 INSERT INTO [BlockType] VALUES ( 1, '85A9DDF0-D199-4D7B-887C-9AE8B3508444' );
 INSERT INTO [Device] VALUES ( 7 );";
 
-        private readonly string _database = $"KeyRotatorTest_{Guid.NewGuid():N}";
+        // The dot and the space catch SQL that uses the name without quoting it.
+        private readonly string _database = $"KeyRotatorTest.1 {Guid.NewGuid():N}";
 
         public TestSite( string rockVersion = "17.14.1" )
         {
