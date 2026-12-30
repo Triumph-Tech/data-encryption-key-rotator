@@ -9,5 +9,6 @@ web.*.config
 # Build output
 bin/
 obj/
+/artifacts/
 .vs/
 *.user

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace DataEncryptionKeyRotator.Conversion
 {
@@ -51,6 +52,11 @@ namespace DataEncryptionKeyRotator.Conversion
         /// </summary>
         public static Shape Json( params JsonPath[] paths ) => new JsonShape( paths );
 
+        /// <summary>
+        /// The people mentioned in a note, such as <c>&lt;span class="mention" data-identifier="Wqx8yPkAez"&gt;@Ted Decker&lt;/span&gt;</c>.
+        /// </summary>
+        public static Shape Mentions( params ValueKind[] kinds ) => new MentionShape( kinds );
+
         private sealed class ListShape : Shape
         {
             private readonly char[] _separators;
@@ -84,6 +90,42 @@ namespace DataEncryptionKeyRotator.Conversion
 
                 values = found;
                 return true;
+            }
+        }
+
+        private sealed class MentionShape : Shape
+        {
+            private const string Attribute = @"\s+(?<name>[^\s""'<>/=]+)(?:\s*=\s*(?:""(?<value>[^""]*)""|'(?<value>[^']*)'|(?<value>[^\s""'=<>`]+)))?";
+
+            private static readonly Regex _span = new Regex( $@"<span(?:{Attribute})+\s*/?>", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant );
+
+            private static readonly Regex _attribute = new Regex( Attribute, RegexOptions.Compiled );
+
+            private readonly ValueKind[] _kinds;
+
+            public MentionShape( ValueKind[] kinds )
+            {
+                _kinds = kinds;
+            }
+
+            public override bool TryFind( string text, out IReadOnlyList<FoundValue> values )
+            {
+                values = _span.Matches( text ).Cast<Match>()
+                    .Where( s => string.Equals( GetAttribute( s, "class" )?.Value, "mention", StringComparison.OrdinalIgnoreCase ) )
+                    .Select( s => (Span: s, Value: GetAttribute( s, "data-identifier" )) )
+                    .Where( m => m.Value?.Length > 0 )
+                    .Select( m => new FoundValue( m.Value.Value, m.Span.Index + m.Value.Index, m.Span.Index + m.Value.Index + m.Value.Length, _kinds ) )
+                    .ToList();
+
+                return true;
+            }
+
+            /// <returns>The value and its position in the span, or <c>null</c>. Like a browser, only the first attribute with a name counts.</returns>
+            private static Group GetAttribute( Match span, string name )
+            {
+                return _attribute.Matches( span.Value ).Cast<Match>()
+                    .FirstOrDefault( a => string.Equals( a.Groups["name"].Value, name, StringComparison.OrdinalIgnoreCase ) )
+                    ?.Groups["value"];
             }
         }
 
@@ -160,7 +202,7 @@ namespace DataEncryptionKeyRotator.Conversion
             var separatorIndex = path.IndexOf( InnerSeparator, StringComparison.Ordinal );
             var outer = separatorIndex < 0 ? path : path.Substring( 0, separatorIndex );
 
-            _names = outer.Replace( "[]", ".[]" ).Split( '.' );
+            _names = outer.Replace( "[]", ".[]" ).TrimStart( '.' ).Split( '.' );
             Inner = separatorIndex < 0 ? null : new JsonPath( path.Substring( separatorIndex + InnerSeparator.Length ), kinds );
             Kinds = kinds;
         }

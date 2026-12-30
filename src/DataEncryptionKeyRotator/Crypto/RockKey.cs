@@ -13,6 +13,8 @@ namespace DataEncryptionKeyRotator.Crypto
     {
         private const string Salt = "rsduYVC2leenXKTLYLkO9qsWU95HGCvWlbXcBTjtrj5dBJ7RPeGYiw7U3lZE+LWkT+jGrLP9deRMc8sUHJtc/wu2l4vANBx5f+p1zpRwQ2bB/E6Ta8k7haPiTRc4wYhrmWMrg8VfQ4MhAsSlijIfT9u+DszEkB2ba2k0FIPMSWk=";
 
+        internal static byte[] SaltBytes { get; } = Encoding.ASCII.GetBytes( Salt );
+
         private const int KeyTextByteCount = 128;
 
         private const int IdKeySaltLength = 40;
@@ -30,7 +32,7 @@ namespace DataEncryptionKeyRotator.Crypto
             }
 
             // Rock uses the defaults here: 1000 iterations with SHA1.
-            using ( var derive = new Rfc2898DeriveBytes( keyText, Encoding.ASCII.GetBytes( Salt ) ) )
+            using ( var derive = new Rfc2898DeriveBytes( keyText, SaltBytes ) )
             {
                 EncryptionKey = derive.GetBytes( 32 );
             }
@@ -61,12 +63,12 @@ namespace DataEncryptionKeyRotator.Crypto
         public string Fingerprint { get; }
 
         /// <summary>
-        /// The AES key for normal encryption.
+        /// The AES key for the v1 format. The v2 keys are derived from it.
         /// </summary>
         internal byte[] EncryptionKey { get; }
 
         /// <summary>
-        /// Gets the AES key for values encrypted for one purpose.
+        /// Gets the key to use in place of <see cref="EncryptionKey"/> for values encrypted for one purpose.
         /// </summary>
         internal byte[] GetPurposeEncryptionKey( string purpose ) => DerivePurposeKey( "Encryption", purpose );
 

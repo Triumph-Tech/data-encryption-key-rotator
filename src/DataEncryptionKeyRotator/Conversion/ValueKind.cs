@@ -40,11 +40,19 @@ namespace DataEncryptionKeyRotator.Conversion
             Problem = problem;
         }
 
+        /// <summary>
+        /// The new value, or <c>null</c> if there was a problem or the value is left alone.
+        /// </summary>
         public string Value { get; }
 
         public bool IsDoubleEncrypted { get; }
 
         public ProblemReason? Problem { get; }
+
+        /// <summary>
+        /// The value stays as it is, and that isn't a problem.
+        /// </summary>
+        public static ValueResult LeftAlone { get; } = new ValueResult( null, false, null );
 
         public static ValueResult Converted( string value, bool isDoubleEncrypted = false ) => new ValueResult( value, isDoubleEncrypted, null );
 
@@ -111,10 +119,11 @@ namespace DataEncryptionKeyRotator.Conversion
             public override ValueResult Convert( string value, ConversionContext context )
             {
                 byte[] plain = null;
+                var format = EncryptionFormat.V1;
 
                 foreach ( var key in context.OldKeys )
                 {
-                    if ( !NormalEncryption.TryDecrypt( value, key, out var candidate ) )
+                    if ( !NormalEncryption.TryDecrypt( value, key, out var candidate, out format ) )
                     {
                         continue;
                     }
@@ -153,9 +162,9 @@ namespace DataEncryptionKeyRotator.Conversion
                     }
                 }
 
-                var converted = NormalEncryption.Encrypt( plain, context.NewKey );
+                var converted = NormalEncryption.Encrypt( plain, context.NewKey, format );
 
-                ThrowIfChanged( NormalEncryption.TryDecrypt( converted, context.NewKey, out var check ), plain, check );
+                ThrowIfChanged( NormalEncryption.TryDecrypt( converted, context.NewKey, out var check, out _ ), plain, check );
 
                 return ValueResult.Converted( converted, isDoubleEncrypted );
             }
@@ -176,11 +185,11 @@ namespace DataEncryptionKeyRotator.Conversion
             {
                 foreach ( var key in context.OldKeys )
                 {
-                    if ( PurposeEncryption.TryDecrypt( value, key, _purpose, out var plain ) )
+                    if ( PurposeEncryption.TryDecrypt( value, key, _purpose, out var plain, out var format ) )
                     {
-                        var converted = PurposeEncryption.Encrypt( plain, context.NewKey, _purpose );
+                        var converted = PurposeEncryption.Encrypt( plain, context.NewKey, _purpose, format );
 
-                        ThrowIfChanged( PurposeEncryption.TryDecrypt( converted, context.NewKey, _purpose, out var check ), plain, check );
+                        ThrowIfChanged( PurposeEncryption.TryDecrypt( converted, context.NewKey, _purpose, out var check, out _ ), plain, check );
 
                         return ValueResult.Converted( converted );
                     }
@@ -198,9 +207,13 @@ namespace DataEncryptionKeyRotator.Conversion
     {
         private readonly string _table;
 
-        public IdKeyKind( string table )
+        private readonly bool _canBeDead;
+
+        /// <param name="canBeDead">Whether Rock ignores an IdKey here that it can't find a row for, so leaving one alone changes nothing.</param>
+        public IdKeyKind( string table, bool canBeDead = false )
         {
             _table = table;
+            _canBeDead = canBeDead;
         }
 
         public override bool Matches( string value ) => true;
@@ -210,7 +223,7 @@ namespace DataEncryptionKeyRotator.Conversion
             // Rock never uses the old keys for IdKeys.
             if ( !context.OldKeys[0].TryGetId( value, out var id ) || !context.IdExists( _table, id ) )
             {
-                return ProblemReason.BadIdKey;
+                return _canBeDead ? ValueResult.LeftAlone : ProblemReason.BadIdKey;
             }
 
             var converted = context.NewKey.GetIdKey( id );

@@ -127,6 +127,89 @@ namespace DataEncryptionKeyRotator.Tests
         }
 
         [TestMethod]
+        [DataRow( "17.13.0" )]
+        [DataRow( "17.14.1" )]
+        [DataRow( "19.11.0" )]
+        public void Run_ConvertsMentionsAndNothingElseInTheNote( string rockVersion )
+        {
+            _site.Dispose();
+            _site = new TestSite( rockVersion );
+
+            if ( rockVersion == "19.11.0" )
+            {
+                AddRock19Tables();
+            }
+
+            const string Unknown = "1", Unstructured = "2", Structured = "3";
+            var note = " Hi <span class=\"mention\" data-identifier=\"{0}\">@Zoë 😀</span>,\r\n\n<div>1 &lt; 2 &amp; 3&nbsp;</div>\t<br>{0} ";
+            var old = _current.GetIdKey( 21 );
+
+            _site.Execute( $"INSERT INTO [PersonAlias] VALUES ( 21 ); INSERT INTO [NoteType] VALUES ( {Unknown}, 0 ), ( {Unstructured}, 1 ), ( {Structured}, 2 )" );
+            _site.Execute( $"INSERT INTO [Note] VALUES ( {Unknown}, @0 ), ( {Structured}, @0 ), ( {Unstructured}, @0 ), ( {Unknown}, 'no mention' ), ( {Unknown}, NULL ), ( {Unknown}, @1 )", string.Format( note, old ), string.Format( note, _current.GetIdKey( 99 ) ) );
+            Scan();
+
+            Assert.AreEqual( 0, Run( _allYes ), _output );
+
+            var converted = note.Replace( "\"{0}\"", $"\"{GetNewKey().GetIdKey( 21 )}\"" ).Replace( "{0}", old );
+
+            Assert.AreEqual( converted, _site.GetValue<string>( "SELECT [Text] FROM [Note] WHERE [Id] = 1" ) );
+            Assert.AreEqual( converted, _site.GetValue<string>( "SELECT [Text] FROM [Note] WHERE [Id] = 2" ) );
+            Assert.AreEqual( string.Format( note, old ), _site.GetValue<string>( "SELECT [Text] FROM [Note] WHERE [Id] = 3" ), "Rock doesn't look for mentions in unstructured notes." );
+            Assert.AreEqual( "no mention", _site.GetValue<string>( "SELECT [Text] FROM [Note] WHERE [Id] = 4" ) );
+            Assert.AreEqual( string.Format( note, _current.GetIdKey( 99 ) ), _site.GetValue<string>( "SELECT [Text] FROM [Note] WHERE [Id] = 6" ), "There is no alias 99." );
+            Assert.AreEqual( 0, _site.GetValue<int>( "SELECT COUNT(*) FROM [_KeyRotationProblem]" ) );
+        }
+
+        [TestMethod]
+        public void Run_ConvertsWhatRock19Added()
+        {
+            _site.Dispose();
+            _site = new TestSite( "19.11.0" );
+            AddRock19Tables();
+            _site.Execute( @"
+INSERT INTO [EntityType] VALUES ( 4, 'Rock.Model.Group' );
+INSERT INTO [BlockType] VALUES ( 2, 'D87B84DC-7AD9-42A2-B18D-88B7E71DADA8' ), ( 3, '2E4292B9-CD68-41E9-86BD-356ACCD54F36' );
+INSERT INTO [Block] VALUES ( 20, 2 ), ( 30, 3 ), ( 40, 1 );
+INSERT INTO [Person] VALUES ( 11 );
+INSERT INTO [Group] VALUES ( 12 );
+INSERT INTO [NoteType] VALUES ( 13, 0 );" );
+            _site.Execute( "INSERT INTO [AIAgentSessionAnchor] VALUES ( 1, @0 ), ( 4, @1 ), ( 4, '' )", $"{{\"EntityKey\":\"{_current.GetIdKey( 11 )}\"}}", $"{{\"EntityKey\":\"{_current.GetIdKey( 12 )}\"}}" );
+            _site.Execute(
+                "INSERT INTO [PersonPreference] VALUES ( 'block-20-selected-note-type', @0 ), ( 'block-20-selected-note-type', '' ), ( 'block-30-message-filter-component', @1 ), ( 'block-40-selected-note-type', @0 )",
+                _current.GetIdKey( 13 ),
+                $"[\"{_current.GetIdKey( 1 )}\",\"{_current.GetIdKey( 4 )}\"]" );
+
+            var settings = new[] { "core_ConnectedServicesAuth", "core_ConnectedServicesManifestEncrypted", "core_ConnectedServicesConfigurationEncrypted" };
+
+            for ( var i = 0; i < settings.Length; i++ )
+            {
+                _site.Execute( "INSERT INTO [Attribute] ( [Id], [FieldTypeId], [Key], [EntityTypeQualifierColumn], [DefaultValue] ) VALUES ( @0, 1, @1, 'SystemSetting', @2 )", 50 + i, settings[i], TestSite.Encrypt( settings[i], format: EncryptionFormat.V2 ) );
+            }
+
+            _site.Execute( "INSERT INTO [Attribute] ( [Id], [Guid], [FieldTypeId], [Key] ) VALUES ( 60, 'B2CAB2A1-BFFD-ADB4-4DEC-7D762BC2793F', 1, 'GoogleApiKeyServer' ); INSERT INTO [AttributeValue] ( [AttributeId], [Value] ) VALUES ( 60, @0 )", TestSite.Encrypt( "google", format: EncryptionFormat.V2 ) );
+            _site.Execute( "INSERT INTO [SignatureDocument] VALUES ( @0 ), ( @1 )", TestSite.Encrypt( "from 17" ), TestSite.Encrypt( "from 19", format: EncryptionFormat.V2 ) );
+            Scan();
+
+            Assert.AreEqual( 0, Run( _allYes ), _output );
+
+            var newKey = GetNewKey();
+
+            Assert.AreEqual( newKey.GetIdKey( 11 ), _site.GetValue<string>( "SELECT JSON_VALUE( [PayloadJson], '$.EntityKey' ) FROM [AIAgentSessionAnchor] WHERE [Id] = 1" ) );
+            Assert.AreEqual( newKey.GetIdKey( 12 ), _site.GetValue<string>( "SELECT JSON_VALUE( [PayloadJson], '$.EntityKey' ) FROM [AIAgentSessionAnchor] WHERE [Id] = 2" ) );
+            Assert.AreEqual( newKey.GetIdKey( 13 ), _site.GetValue<string>( "SELECT [Value] FROM [PersonPreference] WHERE [Id] = 1" ) );
+            Assert.AreEqual( $"[\"{newKey.GetIdKey( 1 )}\",\"{newKey.GetIdKey( 4 )}\"]", _site.GetValue<string>( "SELECT [Value] FROM [PersonPreference] WHERE [Id] = 3" ) );
+            Assert.AreEqual( _current.GetIdKey( 13 ), _site.GetValue<string>( "SELECT [Value] FROM [PersonPreference] WHERE [Id] = 4" ), "Another type of block." );
+            Assert.AreEqual( "google", Decrypt( "SELECT [Value] FROM [AttributeValue] WHERE [AttributeId] = 60", newKey ) );
+            Assert.AreEqual( "from 17", Decrypt( "SELECT [SignatureDataEncrypted] FROM [SignatureDocument] WHERE [Id] = 1", newKey ) );
+            Assert.AreEqual( "from 19", Decrypt( "SELECT [SignatureDataEncrypted] FROM [SignatureDocument] WHERE [Id] = 2", newKey ) );
+
+            for ( var i = 0; i < settings.Length; i++ )
+            {
+                Assert.AreEqual( settings[i], Decrypt( $"SELECT [DefaultValue] FROM [Attribute] WHERE [Id] = {50 + i}", newKey ) );
+            }
+        }
+
+        [TestMethod]
         public void KilledPartway_StillEndsWithCorrectData()
         {
             const int RowCount = 4000;
@@ -468,6 +551,16 @@ namespace DataEncryptionKeyRotator.Tests
 
         private string ConfigPath => Path.Combine( _site.Folder, "web.config" );
 
+        private void AddRock19Tables()
+        {
+            _site.Execute( @"
+CREATE TABLE [Person] ( [Id] INT PRIMARY KEY );
+CREATE TABLE [Group] ( [Id] INT PRIMARY KEY );
+CREATE TABLE [Block] ( [Id] INT PRIMARY KEY, [BlockTypeId] INT NOT NULL );
+CREATE TABLE [PersonPreference] ( [Id] INT IDENTITY PRIMARY KEY, [Key] NVARCHAR(250) NOT NULL, [Value] NVARCHAR(MAX) );
+CREATE TABLE [AIAgentSessionAnchor] ( [Id] INT IDENTITY PRIMARY KEY, [EntityTypeId] INT NOT NULL, [PayloadJson] NVARCHAR(MAX) );" );
+        }
+
         private void AddSignatures( int count )
         {
             for ( var i = 0; i < count; i++ )
@@ -609,7 +702,7 @@ namespace DataEncryptionKeyRotator.Tests
 
         private static string DecryptValue( string value, RockKey key )
         {
-            Assert.IsTrue( NormalEncryption.TryDecrypt( value, key, out var plain ), "The new key doesn't decrypt it." );
+            Assert.IsTrue( NormalEncryption.TryDecrypt( value, key, out var plain, out _ ), "The new key doesn't decrypt it." );
 
             return Encoding.UTF8.GetString( plain );
         }

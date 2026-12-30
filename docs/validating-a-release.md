@@ -2,7 +2,10 @@
 
 Follow these steps when a site needs the tool and its Rock release isn't supported yet. They are written for someone who hasn't touched this repository in a year or more.
 
-**Validate only the release that's needed.** You don't have to keep up with every Rock release, and you can jump from any release to any other, such as from 17.14.1 to 21.7.
+**How much to do depends on what the release stores.** You can jump from any release to any other, such as from 17.14.1 to 21.7, but the review covers every release in between.
+
+- **Full validation:** a release that stores something new, or stores it in a new format. It is tested on a database with sample data (step 7).
+- **Quick check:** a release that stores the same things in the same way as a validated one. It needs only a sample file and the check with Rock (step 6). Encrypting a setting that the profile already covers doesn't count as new.
 
 ## What to expect
 
@@ -17,10 +20,11 @@ Follow these steps when a site needs the tool and its Rock release isn't support
 
 | Release | Compared with | Date | Rock commit | Test database backup | Notes |
 |-|-|-|-|-|-|
+| 19.11.0 | 17.14.1 | 2026-12-29 | `44ec44c645` | In SQL Server's backup folder on the developer PC | Run on the v19 test database, and Rock read the results. A person approved the list of saved IdKeys on 2026-12-30 |
 | 17.14.1 | First release | 2026-12-23 | `54123e3320` | In SQL Server's backup folder on the developer PC | Run on the v17 test database, and Rock read the results |
 | 17.13.0 | 17.14.1 | 2026-12-23 | `a10b708a74` | None needed | No new locations. Rock 17.13.0 leaves more settings as plain text |
 
-The source review (step 3) is already done for every release from 17.1.5 to 17.14.1. To add an earlier one, start at step 5.
+The source review (step 3) is already done for every final release from 17.1.5 to 17.14.1, and for all of 18.x and 19.x up to 19.11.0. To add one of these, start at step 5. The [v19 data inventory](data-inventory/v19.md) lists which ones need a full validation.
 
 ## What you need
 
@@ -121,8 +125,8 @@ A separate **helper program**, `tools/RockSamples`, loads `Rock.dll` and its dep
    - purpose-specific values, if the release has them
    - Ids and their IdKeys
    - values from old keys, and damaged values
-   - both encryption formats, from 18.2.0 on. The tool and helper don't handle v2 yet, so add it to both when validating the first release that has it
-2. **Have Rock read the tool's output.** The tool converts every sample to a new key, and encrypts 2,000 random values. The helper then gives Rock only the new key and confirms that it reads each one correctly. The result is saved in `rock-reads-tool.json`.
+   - both encryption formats, from 18.2.0 on
+2. **Have Rock read the tool's output.** The tool converts every sample to a new key, and encrypts 2,000 random values. The helper then gives Rock only the new key and confirms that it reads each one correctly. It also converts 1,000 made-up notes, and confirms that Rock finds the same people mentioned and that nothing else in them changed. The result is saved in `rock-reads-tool.json`.
 
    ```powershell
    dotnet run --project tools/RockSamples -- check C:\path\to\RockWeb\Bin test-data\v21\21.7.0
@@ -155,8 +159,8 @@ Then use `C:\RockBuild\Rock\bin\Debug` as the `bin` folder.
 
 | Situation | What to do |
 |-|-|
-| Dot release with no new locations | Skip this step |
-| New location in the same major version | Restore that version's test database, upgrade it to the release, and add examples of the new data |
+| Dot release with no new locations or formats | Skip this step |
+| New location or format in the same major version | Restore that version's test database, upgrade it to the release, and add examples of the new data |
 | New major version | Restore the closest earlier test database, upgrade it to the release, and add examples of the new data |
 
 **Upgrade the old test database instead of starting fresh.** It then has data saved by both the old and new versions, as a real upgraded site would.
@@ -165,9 +169,9 @@ Then use `C:\RockBuild\Rock\bin\Debug` as the `bin` folder.
 2. Start Rock so it upgrades the database. Starting Rock also encrypts some plain-text settings, so update the manifest to match.
 3. Add an example of each new location through Rock itself, not with SQL, and add it to the manifest.
 4. Back up the database and its `web.config` **before** testing the tool. Keep them somewhere private.
-5. Run a full `scan`, `run --dry-run`, then `run`. Compare the results with the manifest, as `RockDatabaseTests` does for v17, and complete the checks in the [runbook](runbook.md).
+5. Run a full `scan`, `run --dry-run`, then `run`. Compare the results with the manifest, as `RockDatabaseTests` does, and complete the checks in the [runbook](runbook.md).
 
-The [v17 test data](../test-data/v17/README.md) shows how the first test database and manifest were made.
+The [v17](../test-data/v17/README.md) and [v19](../test-data/v19/README.md) test data show how the test databases and manifests were made. The v19 one is the better example for an upgrade.
 
 ## Step 8: Finish
 
@@ -176,13 +180,13 @@ The [v17 test data](../test-data/v17/README.md) shows how the first test databas
 - [ ] The table under "Validated releases" has a new row, including where the backup is kept.
 - [ ] The supported versions in the [README](../README.md) match the profiles.
 - [ ] Any choice that affects other versions is in [decisions](decisions.md).
-- [ ] A new version of the tool is built.
+- [ ] A new version is released. See [Releasing](../README.md#releasing).
 
 The site still needs its own full scan, dry run and rehearsal from the [runbook](runbook.md). Validation shows that the tool works with that Rock release. It doesn't show what plugins or custom work have stored on that site.
 
 ## Keeping this small
 
-- **Validate a release only when a site needs it.**
+- **Do a full validation only when the profile changes.** Other releases need only the quick check.
 - **Keep one test database per major version**, not one per dot release.
 - **Build the comparison script with the first version of the tool.** Without it, every step 3 is manual.
 - **Keep differences between Rock versions in profiles**, never in the shared engine.

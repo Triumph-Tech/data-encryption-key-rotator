@@ -21,7 +21,10 @@ namespace DataEncryptionKeyRotator.Tests
         {
             foreach ( var key in new[] { "current", "old" } )
             {
-                Assert.AreEqual( expected, ValueClassifier.Classify( string.Format( format, TestSite.Encrypt( "a secret", key ) ), _keys ) );
+                foreach ( var encryption in new[] { EncryptionFormat.V1, EncryptionFormat.V2 } )
+                {
+                    Assert.AreEqual( expected, ValueClassifier.Classify( string.Format( format, TestSite.Encrypt( "a secret", key, encryption ) ), _keys ) );
+                }
             }
         }
 
@@ -35,9 +38,11 @@ namespace DataEncryptionKeyRotator.Tests
         }
 
         [TestMethod]
-        public void Classify_RecognizesPurposeSpecificValues()
+        [DataRow( EncryptionFormat.V1 )]
+        [DataRow( EncryptionFormat.V2 )]
+        public void Classify_RecognizesPurposeSpecificValues( EncryptionFormat format )
         {
-            var encrypted = PurposeEncryption.Encrypt( new byte[] { 65 }, _keys[0], "Unknown.Purpose" );
+            var encrypted = PurposeEncryption.Encrypt( new byte[] { 65 }, _keys[0], "Unknown.Purpose", format );
 
             Assert.AreEqual( ValueMatch.ForPurpose, ValueClassifier.Classify( encrypted, _keys ) );
         }

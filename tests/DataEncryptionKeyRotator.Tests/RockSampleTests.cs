@@ -29,7 +29,7 @@ namespace DataEncryptionKeyRotator.Tests
         [TestMethod]
         public void SampleFiles_IncludeEverySupportedRelease()
         {
-            CollectionAssert.AreEquivalent( new[] { @"v17\17.13.0\encryption.json", @"v17\17.14.1\encryption.json" }, Releases.Select( r => r[0] ).ToArray() );
+            CollectionAssert.AreEquivalent( new[] { @"v17\17.13.0\encryption.json", @"v17\17.14.1\encryption.json", @"v19\19.11.0\encryption.json" }, Releases.Select( r => r[0] ).ToArray() );
         }
 
         [TestMethod]
@@ -38,7 +38,8 @@ namespace DataEncryptionKeyRotator.Tests
         {
             ForEach( release, k => k.Normal, ( key, sample ) =>
             {
-                Assert.IsTrue( NormalEncryption.TryDecrypt( sample.Encrypted, key, out var plainBytes ), sample.Name );
+                Assert.IsTrue( NormalEncryption.TryDecrypt( sample.Encrypted, key, out var plainBytes, out var format ), sample.Name );
+                Assert.AreEqual( sample.Format, format, sample.Name );
                 CollectionAssert.AreEqual( Encoding.UTF8.GetBytes( sample.Text ), plainBytes, sample.Name );
             } );
         }
@@ -49,7 +50,7 @@ namespace DataEncryptionKeyRotator.Tests
         {
             ForEach( release, k => k.Normal, ( key, sample ) =>
             {
-                var stored = NormalEncryption.EncryptWithIv( Encoding.UTF8.GetBytes( sample.Text ), key.EncryptionKey, Convert.FromBase64String( sample.Iv ) );
+                var stored = NormalEncryption.EncryptWithIv( Encoding.UTF8.GetBytes( sample.Text ), key.EncryptionKey, sample.Format, Convert.FromBase64String( sample.Iv ) );
 
                 Assert.AreEqual( sample.Encrypted, Convert.ToBase64String( stored ), sample.Name );
             } );
@@ -57,7 +58,7 @@ namespace DataEncryptionKeyRotator.Tests
 
         [TestMethod]
         [DynamicData( nameof( Releases ) )]
-        public void Normal_NeverWritesAValueEndingInV2( string release )
+        public void Normal_NeverWritesAV1ValueEndingInV2( string release )
         {
             var keySamples = Load( release ).Keys[0];
             var key = new RockKey( keySamples.Key );
@@ -66,9 +67,9 @@ namespace DataEncryptionKeyRotator.Tests
             var goodIv = new byte[16];
             var ivs = new Queue<byte[]>( new[] { Convert.FromBase64String( sample.Iv ), goodIv } );
 
-            var encrypted = NormalEncryption.Encrypt( plainBytes, key.EncryptionKey, ivs.Dequeue );
+            var encrypted = NormalEncryption.Encrypt( plainBytes, key.EncryptionKey, EncryptionFormat.V1, ivs.Dequeue );
 
-            Assert.AreEqual( Convert.ToBase64String( NormalEncryption.EncryptWithIv( plainBytes, key.EncryptionKey, goodIv ) ), encrypted );
+            Assert.AreEqual( Convert.ToBase64String( NormalEncryption.EncryptWithIv( plainBytes, key.EncryptionKey, EncryptionFormat.V1, goodIv ) ), encrypted );
         }
 
         [TestMethod]
@@ -77,7 +78,8 @@ namespace DataEncryptionKeyRotator.Tests
         {
             ForEach( release, k => k.ForPurpose, ( key, sample ) =>
             {
-                Assert.IsTrue( PurposeEncryption.TryDecrypt( sample.Encrypted, key, sample.Purpose, out var plainBytes ), sample.Name );
+                Assert.IsTrue( PurposeEncryption.TryDecrypt( sample.Encrypted, key, sample.Purpose, out var plainBytes, out var format ), sample.Name );
+                Assert.AreEqual( sample.Format, format, sample.Name );
                 CollectionAssert.AreEqual( Encoding.UTF8.GetBytes( sample.Text ), plainBytes, sample.Name );
             } );
         }
@@ -88,7 +90,7 @@ namespace DataEncryptionKeyRotator.Tests
         {
             ForEach( release, k => k.ForPurpose, ( key, sample ) =>
             {
-                var encrypted = PurposeEncryption.Encrypt( Encoding.UTF8.GetBytes( sample.Text ), key, sample.Purpose, () => Convert.FromBase64String( sample.Iv ) );
+                var encrypted = PurposeEncryption.Encrypt( Encoding.UTF8.GetBytes( sample.Text ), key, sample.Purpose, sample.Format, () => Convert.FromBase64String( sample.Iv ) );
 
                 Assert.AreEqual( sample.Encrypted, encrypted, sample.Name );
             } );
@@ -102,8 +104,8 @@ namespace DataEncryptionKeyRotator.Tests
 
             ForEach( release, k => k.ForPurpose, ( key, sample ) =>
             {
-                Assert.IsFalse( PurposeEncryption.TryDecrypt( sample.Encrypted, otherKey, sample.Purpose, out _ ), sample.Name );
-                Assert.IsFalse( PurposeEncryption.TryDecrypt( sample.Encrypted, key, "Another.Purpose", out _ ), sample.Name );
+                Assert.IsFalse( PurposeEncryption.TryDecrypt( sample.Encrypted, otherKey, sample.Purpose, out _, out _ ), sample.Name );
+                Assert.IsFalse( PurposeEncryption.TryDecrypt( sample.Encrypted, key, "Another.Purpose", out _, out _ ), sample.Name );
             } );
         }
 
@@ -131,7 +133,7 @@ namespace DataEncryptionKeyRotator.Tests
             {
                 foreach ( var sample in file.Damaged )
                 {
-                    Assert.IsFalse( NormalEncryption.TryDecrypt( sample.Encrypted, key, out _ ), sample.Name );
+                    Assert.IsFalse( NormalEncryption.TryDecrypt( sample.Encrypted, key, out _, out _ ), sample.Name );
                 }
             }
         }

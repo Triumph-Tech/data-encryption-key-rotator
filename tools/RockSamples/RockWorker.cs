@@ -60,13 +60,21 @@ namespace RockSamples
     internal sealed class RockWorker : MarshalByRefObject
     {
         private Func<string, string> _encrypt;
+        private Func<string, string> _encryptV1;
         private Func<string, string> _decrypt;
         private Func<string, string, string> _encryptForPurpose;
         private Func<string, string, string> _decryptForPurpose;
         private Func<int, string> _getHash;
         private Func<string, int?> _getId;
+        private Func<string, List<string>> _findMentions;
+        private Func<string, string> _cleanNote;
 
         public string HashidsVersion { get; private set; }
+
+        /// <summary>
+        /// Whether this release writes the v2 format, added in 18.2.0.
+        /// </summary>
+        public bool HasV2 { get; private set; }
 
         /// <summary>
         /// Whether this release has purpose-specific encryption, added in 17.11.0.
@@ -97,8 +105,32 @@ namespace RockSamples
 
             _encrypt = Bind<Func<string, string>>( encryption, "EncryptString", typeof( string ) );
             _decrypt = Bind<Func<string, string>>( encryption, "DecryptString", typeof( string ) );
+            _encryptV1 = _encrypt;
+
+            // Rock keeps its old encryption method for its own tests.
+            var encryptV1 = FindMethod( encryption, "EncryptStringV1ForTesting", typeof( string ), typeof( byte[] ) );
+
+            if ( encryptV1 != null )
+            {
+                var keyBytes = encryption.GetProperty( "_dataEncryptionKeyBytes", BindingFlags.Static | BindingFlags.NonPublic ).GetValue( null );
+
+                HasV2 = true;
+                _encryptV1 = text => ( string ) encryptV1.Invoke( null, new[] { text, keyBytes } );
+            }
+
             _getHash = ( Func<int, string> ) Delegate.CreateDelegate( typeof( Func<int, string> ), idHasher, idHasherType.GetMethod( "GetHash", new[] { typeof( int ) } ) );
             _getId = ( Func<string, int?> ) Delegate.CreateDelegate( typeof( Func<string, int?> ), idHasher, idHasherType.GetMethod( "GetId", new[] { typeof( string ) } ) );
+
+            var noteService = rock.GetType( "Rock.Model.NoteService", true );
+
+            _findMentions = Bind<Func<string, List<string>>>( noteService, "GetMentionIdKeysFromContent", typeof( string ) );
+
+            // NoteService.SanitizeNoteText does the same, but only inside a running site.
+            var sanitizer = Activator.CreateInstance( rock.GetType( "Rock.Utility.HtmlSanitization.HtmlAllowListSanitizer", true ), nonPublic: true );
+            var options = noteService.GetField( "NoteTextSanitizeOptions", BindingFlags.Static | BindingFlags.NonPublic ).GetValue( null );
+            var sanitize = sanitizer.GetType().GetMethod( "Sanitize" );
+
+            _cleanNote = note => ( string ) sanitize.Invoke( sanitizer, new[] { note, options } );
 
             if ( FindMethod( encryption, "EncryptStringForPurpose", typeof( string ), typeof( string ) ) != null )
             {
@@ -108,6 +140,8 @@ namespace RockSamples
         }
 
         public string Encrypt( string text ) => _encrypt( text );
+
+        public string EncryptV1( string text ) => _encryptV1( text );
 
         public string Decrypt( string encrypted ) => _decrypt( encrypted );
 
@@ -120,13 +154,23 @@ namespace RockSamples
         public int? GetId( string idKey ) => _getId( idKey );
 
         /// <summary>
-        /// Encrypts until the stored bytes happen to end in "V2", which takes about 65,000 tries.
+        /// Gets the IdKeys of the people a note mentions.
+        /// </summary>
+        public string[] FindMentions( string note ) => _findMentions( note ).ToArray();
+
+        /// <summary>
+        /// Cleans a note the way Rock does before saving it.
+        /// </summary>
+        public string CleanNote( string note ) => _cleanNote( note );
+
+        /// <summary>
+        /// Encrypts in the v1 format until the stored bytes happen to end in "V2", which takes about 65,000 tries.
         /// </summary>
         public string EncryptUntilEndsInV2( string text )
         {
             while ( true )
             {
-                var encrypted = _encrypt( text );
+                var encrypted = _encryptV1( text );
                 var bytes = Convert.FromBase64String( encrypted );
 
                 if ( bytes[bytes.Length - 2] == 'V' && bytes[bytes.Length - 1] == '2' )

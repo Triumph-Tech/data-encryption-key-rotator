@@ -32,6 +32,9 @@ CREATE TABLE [BlockType] ( [Id] INT PRIMARY KEY, [Guid] UNIQUEIDENTIFIER );
 CREATE TABLE [Attribute] ( [Id] INT PRIMARY KEY, [Guid] UNIQUEIDENTIFIER DEFAULT NEWID(), [FieldTypeId] INT NOT NULL, [EntityTypeId] INT, [EntityTypeQualifierColumn] NVARCHAR(50), [EntityTypeQualifierValue] NVARCHAR(200), [Key] NVARCHAR(100) NOT NULL, [Name] NVARCHAR(100) NOT NULL DEFAULT 'Name', [DefaultValue] NVARCHAR(MAX), [DefaultPersistedTextValue] NVARCHAR(MAX), [IsDefaultPersistedValueDirty] BIT NOT NULL DEFAULT 0 );
 CREATE TABLE [AttributeValue] ( [Id] INT IDENTITY PRIMARY KEY, [AttributeId] INT NOT NULL, [Value] NVARCHAR(MAX), [PersistedTextValue] NVARCHAR(MAX), [IsPersistedValueDirty] BIT NOT NULL DEFAULT 0 );
 CREATE TABLE [AttributeValueHistorical] ( [Id] INT IDENTITY PRIMARY KEY, [AttributeValueId] INT NOT NULL, [Value] NVARCHAR(MAX), [ValueFormatted] NVARCHAR(MAX) );
+CREATE TABLE [NoteType] ( [Id] INT PRIMARY KEY, [FormatType] INT NOT NULL );
+CREATE TABLE [Note] ( [Id] INT IDENTITY PRIMARY KEY, [NoteTypeId] INT NOT NULL, [Text] NVARCHAR(MAX) );
+CREATE TABLE [PersonAlias] ( [Id] INT PRIMARY KEY );
 INSERT INTO [FieldType] VALUES ( 1, 'Text', NEWID() ), ( 2, 'Encrypted Text', '36167F3E-8CB2-44F9-9022-102F171FBC9A' );
 INSERT INTO [EntityType] VALUES ( 1, 'Rock.Model.Person' ), ( 2, 'Rock.Model.ServiceJob' ), ( 3, 'Rock.Model.Block' );
 INSERT INTO [BlockType] VALUES ( 1, '85A9DDF0-D199-4D7B-887C-9AE8B3508444' );
@@ -66,7 +69,7 @@ INSERT INTO [Device] VALUES ( 7 );";
 
         public string ConnectionString => SqlServerContainer.GetConnectionString( _database );
 
-        public static string Encrypt( string text, string key = CurrentKeyText ) => NormalEncryption.Encrypt( Encoding.UTF8.GetBytes( text ), new RockKey( key ) );
+        public static string Encrypt( string text, string key = CurrentKeyText, EncryptionFormat format = EncryptionFormat.V1 ) => NormalEncryption.Encrypt( Encoding.UTF8.GetBytes( text ), new RockKey( key ), format );
 
         public void Execute( string sql, params object[] values ) => Execute( _database, sql, values );
 
@@ -78,11 +81,18 @@ INSERT INTO [Device] VALUES ( 7 );";
             const string Password = "Made-up-password-1";
 
             Execute( $"CREATE LOGIN [{_database}] WITH PASSWORD = '{Password}'; CREATE USER [{_database}] FOR LOGIN [{_database}]; ALTER ROLE [db_datareader] ADD MEMBER [{_database}]" );
-            SaveConnectionString( new SqlConnectionStringBuilder( ConnectionString ) { UserID = _database, Password = Password }.ConnectionString );
+            SaveConnectionString( new SqlConnectionStringBuilder( ConnectionString ) { IntegratedSecurity = false, UserID = _database, Password = Password }.ConnectionString );
         }
 
-        // The database goes away with the container.
-        public void Dispose() => Directory.Delete( Folder, true );
+        public void Dispose()
+        {
+            if ( !SqlServerContainer.IsTemporary )
+            {
+                Execute( "master", $"ALTER DATABASE [{_database}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{_database}]; IF SUSER_ID( '{_database}' ) IS NOT NULL DROP LOGIN [{_database}]" );
+            }
+
+            Directory.Delete( Folder, true );
+        }
 
         public T GetValue<T>( string sql )
         {

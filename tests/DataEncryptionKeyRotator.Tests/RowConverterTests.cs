@@ -30,6 +30,8 @@ namespace DataEncryptionKeyRotator.Tests
 
         private static readonly Shape _either = Shape.Whole( Encrypted.Normal, Encrypted.ForPurpose( Purpose ) );
 
+        private static readonly Shape _mentions = Shape.Mentions( new IdKeyKind( "PersonAlias", canBeDead: true ) );
+
         private static readonly Shape _groupTypes = Shape.CommaList( new IdKeyKind( "GroupType" ) );
 
         [TestMethod]
@@ -67,6 +69,28 @@ namespace DataEncryptionKeyRotator.Tests
         }
 
         [TestMethod]
+        [DataRow( "<span class=\"mention\" data-identifier=\"{0}\">@Ted Decker</span>" )]
+        [DataRow( "\r\n Hi <span data-identifier='{0}' class='mention'>@A</span>\n\n<div><SPAN CLASS=Mention title=\"a > b\" DATA-IDENTIFIER = {0} >@B</SPAN></div> 😀&nbsp;<br> " )]
+        [DataRow( "1 < 2 <span class=\"mention\" data-identifier=\"{0}\" data-identifier=\"second\">@A</span><span class=\"mention\" data-identifier=\"deleted\">@B</span>" )]
+        public void Mention_ChangesOnlyTheIdKey( string note )
+        {
+            Assert.AreEqual( string.Format( note, _new.GetIdKey( 14 ) ), ConvertOne( string.Format( note, _current.GetIdKey( 14 ) ), _mentions ) );
+        }
+
+        [TestMethod]
+        [DataRow( "Hi {0}" )]
+        [DataRow( "<span class=\"mention\">{0}</span>" )]
+        [DataRow( "<span class=\"mention other\" data-identifier=\"{0}\">@A</span>" )]
+        [DataRow( "<div class=\"mention\" data-identifier=\"{0}\">@A</div>" )]
+        [DataRow( "&lt;span class=\"mention\" data-identifier=\"{0}\"&gt;" )]
+        [DataRow( "<span class=\"mention\" data-identifier=\"{0}x\">@A</span>" )]
+        [DataRow( "<span class=\"mention\" data-identifier=\"\">@A</span>" )]
+        public void TextThatRockDoesNotReadAsAMention_IsLeftAlone( string note )
+        {
+            Assert.AreEqual( RowOutcome.PlainText, Convert( string.Format( note, _current.GetIdKey( 14 ) ), _mentions ).Outcome );
+        }
+
+        [TestMethod]
         public void SameKeyListedTwice_IsNotAmbiguous()
         {
             var context = new ConversionContext( new[] { _current, new RockKey( "current" ) }, _new, ( table, id ) => true );
@@ -81,6 +105,34 @@ namespace DataEncryptionKeyRotator.Tests
 
             Assert.IsTrue( result.HasDoubleEncryption );
             Assert.AreEqual( "secret", Decrypt( Decrypt( result.NewText ) ) );
+        }
+
+        [TestMethod]
+        [DataRow( EncryptionFormat.V1, EncryptionFormat.V1 )]
+        [DataRow( EncryptionFormat.V1, EncryptionFormat.V2 )]
+        [DataRow( EncryptionFormat.V2, EncryptionFormat.V1 )]
+        [DataRow( EncryptionFormat.V2, EncryptionFormat.V2 )]
+        public void EachLayer_KeepsItsFormat( EncryptionFormat inner, EncryptionFormat outer )
+        {
+            var result = Convert( Encrypt( Encrypt( "secret", _old, inner ), _current, outer ), _normal );
+
+            Assert.IsTrue( result.HasDoubleEncryption );
+            Assert.IsTrue( NormalEncryption.TryDecrypt( result.NewText, _new, out var innerBytes, out var newOuter ) );
+            Assert.IsTrue( NormalEncryption.TryDecrypt( Encoding.UTF8.GetString( innerBytes ), _new, out var plain, out var newInner ) );
+            Assert.AreEqual( "secret", Encoding.UTF8.GetString( plain ) );
+            Assert.AreEqual( (inner, outer), (newInner, newOuter) );
+        }
+
+        [TestMethod]
+        [DataRow( EncryptionFormat.V1 )]
+        [DataRow( EncryptionFormat.V2 )]
+        public void PurposeSpecificValue_KeepsItsFormat( EncryptionFormat format )
+        {
+            var converted = ConvertOne( EncryptForPurpose( "secret", Purpose, format ), _either );
+
+            Assert.IsTrue( PurposeEncryption.TryDecrypt( converted, _new, Purpose, out var plain, out var newFormat ) );
+            Assert.AreEqual( "secret", Encoding.UTF8.GetString( plain ) );
+            Assert.AreEqual( format, newFormat );
         }
 
         [TestMethod]
@@ -99,7 +151,16 @@ namespace DataEncryptionKeyRotator.Tests
 
             var converted = ConvertOne( EncryptForPurpose( "secret", Purpose ), _either );
 
-            Assert.IsTrue( PurposeEncryption.TryDecrypt( converted, _new, Purpose, out var plain ) );
+            Assert.IsTrue( PurposeEncryption.TryDecrypt( converted, _new, Purpose, out var plain, out _ ) );
+            Assert.AreEqual( "secret", Encoding.UTF8.GetString( plain ) );
+        }
+
+        [TestMethod]
+        public void PurposeSpecificValue_ConvertsFromAnOldKey()
+        {
+            var converted = ConvertOne( EncryptForPurpose( "secret", Purpose, key: _old ), _either );
+
+            Assert.IsTrue( PurposeEncryption.TryDecrypt( converted, _new, Purpose, out var plain, out _ ) );
             Assert.AreEqual( "secret", Encoding.UTF8.GetString( plain ) );
         }
 
@@ -142,6 +203,16 @@ namespace DataEncryptionKeyRotator.Tests
         }
 
         [TestMethod]
+        public void JsonThatIsAnArray_ChangesEveryEntry()
+        {
+            var shape = Shape.Json( new JsonPath( "[]", new IdKeyKind( "GroupType" ) ) );
+            var text = $"[\"{_current.GetIdKey( 14 )}\", \"{_current.GetIdKey( 15 )}\"]";
+
+            Assert.AreEqual( $"[\"{_new.GetIdKey( 14 )}\", \"{_new.GetIdKey( 15 )}\"]", ConvertOne( text, shape ) );
+            Assert.AreEqual( RowOutcome.PlainText, Convert( "[]", shape ).Outcome );
+        }
+
+        [TestMethod]
         public void JsonInsideJson_ChangesOnlyTheInnerValue()
         {
             var shape = Shape.Json( new JsonPath( "FieldValues.* > key", Encrypted.ForPurpose( Purpose ) ) );
@@ -151,7 +222,7 @@ namespace DataEncryptionKeyRotator.Tests
             var newText = ConvertOne( format.Replace( "{0}", encrypted.Replace( "+", "\\u002B" ).Replace( "=", "\\\\u003d" ) ), shape );
             var newValue = ( string ) JObject.Parse( ( string ) JObject.Parse( newText )["FieldValues"]["a.b"] )["key"];
 
-            Assert.IsTrue( PurposeEncryption.TryDecrypt( newValue, _new, Purpose, out var plain ) );
+            Assert.IsTrue( PurposeEncryption.TryDecrypt( newValue, _new, Purpose, out var plain, out _ ) );
             Assert.AreEqual( "secret", Encoding.UTF8.GetString( plain ) );
             Assert.AreEqual( format.Replace( "{0}", newValue ), newText );
         }
@@ -189,13 +260,13 @@ namespace DataEncryptionKeyRotator.Tests
             Assert.AreEqual( ProblemReason.TooLong, Convert( text, _normal, text.Length - 1 ).Problem );
         }
 
-        private static string Encrypt( string text, RockKey key ) => NormalEncryption.Encrypt( Encoding.UTF8.GetBytes( text ), key );
+        private static string Encrypt( string text, RockKey key, EncryptionFormat format = EncryptionFormat.V1 ) => NormalEncryption.Encrypt( Encoding.UTF8.GetBytes( text ), key, format );
 
-        private static string EncryptForPurpose( string text, string purpose ) => PurposeEncryption.Encrypt( Encoding.UTF8.GetBytes( text ), _current, purpose );
+        private static string EncryptForPurpose( string text, string purpose, EncryptionFormat format = EncryptionFormat.V1, RockKey key = null ) => PurposeEncryption.Encrypt( Encoding.UTF8.GetBytes( text ), key ?? _current, purpose, format );
 
         private static string Decrypt( string encrypted )
         {
-            Assert.IsTrue( NormalEncryption.TryDecrypt( encrypted, _new, out var plain ), "The new key doesn't decrypt it." );
+            Assert.IsTrue( NormalEncryption.TryDecrypt( encrypted, _new, out var plain, out _ ), "The new key doesn't decrypt it." );
 
             return Encoding.UTF8.GetString( plain );
         }
@@ -213,7 +284,7 @@ namespace DataEncryptionKeyRotator.Tests
         {
             var ids = new[] { 14, 15 };
 
-            return RowConverter.Convert( text, shape, maximumLength, new ConversionContext( new[] { _current, _old }, _new, ( table, id ) => table == "GroupType" && ids.Contains( id ) ) );
+            return RowConverter.Convert( text, shape, maximumLength, new ConversionContext( new[] { _current, _old }, _new, ( table, id ) => ( table == "GroupType" || table == "PersonAlias" ) && ids.Contains( id ) ) );
         }
     }
 }

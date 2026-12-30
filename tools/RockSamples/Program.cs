@@ -6,6 +6,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 
+using DataEncryptionKeyRotator.Conversion;
 using DataEncryptionKeyRotator.Crypto;
 
 using Newtonsoft.Json;
@@ -28,6 +29,10 @@ namespace RockSamples
 
         private const int RandomCheckCount = 2000;
 
+        private const int NoteCheckCount = 1000;
+
+        private const int HighestMentionId = 50;
+
         // Only ASCII in the file, so characters such as a byte order mark stay visible.
         private static readonly JsonSerializerSettings _json = new JsonSerializerSettings
         {
@@ -36,6 +41,10 @@ namespace RockSamples
             StringEscapeHandling = StringEscapeHandling.EscapeNonAscii,
             ContractResolver = new CamelCasePropertyNamesContractResolver()
         };
+
+        private const string EndsInV2 = "stored bytes end in V2";
+
+        private const int HeaderLength = sizeof( int ) + 16;
 
         private static readonly (string Name, string Text)[] _texts =
         {
@@ -123,15 +132,22 @@ namespace RockSamples
 
         private static void AddSamples( KeySamples key, RockWorker rock )
         {
+            var currentFormat = rock.HasV2 ? EncryptionFormat.V2 : EncryptionFormat.V1;
+
             foreach ( var (name, text) in _texts )
             {
-                key.Normal.Add( CreateSample( name, text, rock.Encrypt( text ) ) );
+                key.Normal.Add( CreateSample( name, text, rock.EncryptV1( text ), EncryptionFormat.V1 ) );
+
+                if ( rock.HasV2 )
+                {
+                    key.Normal.Add( CreateSample( name, text, rock.Encrypt( text ), EncryptionFormat.V2 ) );
+                }
 
                 if ( rock.HasPurposeEncryption )
                 {
                     foreach ( var purpose in new[] { SignaturePurpose, MatrixPurpose } )
                     {
-                        var sample = CreateSample( name, text, rock.EncryptForPurpose( text, purpose ) );
+                        var sample = CreateSample( name, text, rock.EncryptForPurpose( text, purpose ), currentFormat );
 
                         sample.Purpose = purpose;
                         key.ForPurpose.Add( sample );
@@ -141,18 +157,19 @@ namespace RockSamples
 
             var inner = rock.Encrypt( "encrypted twice" );
 
-            key.Normal.Add( CreateSample( "encrypted twice", inner, rock.Encrypt( inner ) ) );
-            key.Normal.Add( CreateSample( "stored bytes end in V2", "ends in V2", rock.EncryptUntilEndsInV2( "ends in V2" ) ) );
+            key.Normal.Add( CreateSample( "encrypted twice", inner, rock.Encrypt( inner ), currentFormat ) );
+            key.Normal.Add( CreateSample( EndsInV2, "ends in V2", rock.EncryptUntilEndsInV2( "ends in V2" ), EncryptionFormat.V1 ) );
             key.IdKeys.AddRange( _ids.Select( id => new IdKeySample { Id = id, IdKey = rock.GetIdKey( id ) } ) );
         }
 
-        private static EncryptedSample CreateSample( string name, string text, string encrypted )
+        private static EncryptedSample CreateSample( string name, string text, string encrypted, EncryptionFormat format )
         {
             var stored = Convert.FromBase64String( encrypted.Split( '.' )[0] );
 
             return new EncryptedSample
             {
                 Name = name,
+                Format = format,
                 Text = text,
                 Iv = Convert.ToBase64String( stored, sizeof( int ), 16 ),
                 Encrypted = encrypted
@@ -172,21 +189,24 @@ namespace RockSamples
             {
                 var text = sample.Purpose == null ? rock.Decrypt( sample.Encrypted ) : rock.DecryptForPurpose( sample.Encrypted, sample.Purpose );
 
-                if ( text != AsReadByRock( sample.Text ) )
+                // Releases with v2 can't read a v1 value that happens to end in "V2". The tool can.
+                var expected = rock.HasV2 && sample.Name == EndsInV2 ? null : AsReadByRock( sample.Text, sample.Format );
+
+                if ( text != expected )
                 {
-                    throw new InvalidOperationException( $"Rock couldn't read its own sample \"{sample.Name}\", made with the \"{key.Name}\" key." );
+                    throw new InvalidOperationException( $"Rock didn't read its own sample as expected: \"{sample.Name}\", made with the \"{key.Name}\" key." );
                 }
             }
         }
 
         /// <summary>
-        /// Rock drops a byte order mark from the start of the text when it reads a value.
+        /// Rock drops a byte order mark from the start of the text when it reads a value. With v2, that is the one Rock added.
         /// </summary>
-        private static string AsReadByRock( string text ) => text.StartsWith( "\ufeff", StringComparison.Ordinal ) ? text.Substring( 1 ) : text;
+        private static string AsReadByRock( string text, EncryptionFormat format ) => format == EncryptionFormat.V1 && text.StartsWith( "\ufeff", StringComparison.Ordinal ) ? text.Substring( 1 ) : text;
 
         private static void AddDamaged( SampleFile file, RockWorker rock )
         {
-            var good = file.Keys[0].Normal.First( s => s.Name == "one byte more than a block" ).Encrypted;
+            var good = file.Keys[0].Normal.Last( s => s.Name == "one byte more than a block" ).Encrypted;
             var bytes = Convert.FromBase64String( good );
 
             void Add( string name, string encrypted )
@@ -204,7 +224,13 @@ namespace RockSamples
             Add( "cut short, part of a block missing", Convert.ToBase64String( bytes, 0, bytes.Length - 3 ) );
             Add( "last block missing", Convert.ToBase64String( bytes, 0, bytes.Length - 16 ) );
             Add( "not Base64", good.Substring( 0, 20 ) + "!" + good.Substring( 21 ) );
-            Add( "encrypted with a key that isn't in this file", NormalEncryption.Encrypt( Encoding.UTF8.GetBytes( "unknown key" ), new RockKey( CreateInstallerKey() ) ) );
+            Add( "encrypted with a key that isn't in this file", NormalEncryption.Encrypt( Encoding.UTF8.GetBytes( "unknown key" ), new RockKey( CreateInstallerKey() ), rock.HasV2 ? EncryptionFormat.V2 : EncryptionFormat.V1 ) );
+
+            if ( rock.HasV2 )
+            {
+                bytes[HeaderLength] ^= 1;
+                Add( "one bit changed in the encrypted text", Convert.ToBase64String( bytes ) );
+            }
         }
 
         private static int Check( string binPath, string folder, string version )
@@ -216,17 +242,18 @@ namespace RockSamples
             var normalCount = 0;
             var purposeCount = 0;
             var idKeyCount = 0;
+            var mentionCount = 0;
 
             // Rock gets only the new key, as it will after a real rotation.
             using ( var site = new RockSite( binPath, newKeyText ) )
             {
-                void CheckNormal( string name, string text, string encrypted )
+                void CheckNormal( string name, string text, string encrypted, EncryptionFormat format )
                 {
                     normalCount++;
 
-                    if ( site.Rock.Decrypt( encrypted ) != AsReadByRock( text ) )
+                    if ( site.Rock.Decrypt( encrypted ) != AsReadByRock( text, format ) )
                     {
-                        failures.Add( $"normal: {name}" );
+                        failures.Add( $"normal {format}: {name}" );
                     }
                 }
 
@@ -236,9 +263,9 @@ namespace RockSamples
 
                     foreach ( var sample in key.Normal )
                     {
-                        if ( NormalEncryption.TryDecrypt( sample.Encrypted, oldKey, out var plainBytes ) )
+                        if ( NormalEncryption.TryDecrypt( sample.Encrypted, oldKey, out var plainBytes, out var format ) && format == sample.Format )
                         {
-                            CheckNormal( sample.Name, sample.Text, NormalEncryption.Encrypt( plainBytes, newKey ) );
+                            CheckNormal( sample.Name, sample.Text, NormalEncryption.Encrypt( plainBytes, newKey, format ), format );
                         }
                         else
                         {
@@ -250,8 +277,8 @@ namespace RockSamples
                     {
                         purposeCount++;
 
-                        if ( !PurposeEncryption.TryDecrypt( sample.Encrypted, oldKey, sample.Purpose, out var plainBytes )
-                            || site.Rock.DecryptForPurpose( PurposeEncryption.Encrypt( plainBytes, newKey, sample.Purpose ), sample.Purpose ) != AsReadByRock( sample.Text ) )
+                        if ( !PurposeEncryption.TryDecrypt( sample.Encrypted, oldKey, sample.Purpose, out var plainBytes, out var format )
+                            || site.Rock.DecryptForPurpose( PurposeEncryption.Encrypt( plainBytes, newKey, sample.Purpose, format ), sample.Purpose ) != AsReadByRock( sample.Text, format ) )
                         {
                             failures.Add( $"purpose: {sample.Name}" );
                         }
@@ -275,7 +302,9 @@ namespace RockSamples
                     var text = CreateRandomText( random );
                     var id = random.Next();
 
-                    CheckNormal( $"random {i}", text, NormalEncryption.Encrypt( Encoding.UTF8.GetBytes( text ), newKey ) );
+                    var format = site.Rock.HasV2 && i % 2 == 0 ? EncryptionFormat.V2 : EncryptionFormat.V1;
+
+                    CheckNormal( $"random {i}", text, NormalEncryption.Encrypt( Encoding.UTF8.GetBytes( text ), newKey, format ), format );
                     idKeyCount++;
 
                     if ( site.Rock.GetIdKey( id ) != newKey.GetIdKey( id ) )
@@ -283,9 +312,31 @@ namespace RockSamples
                         failures.Add( $"IdKey: {id}" );
                     }
                 }
+
+                var currentKey = new RockKey( file.Keys[0].Key );
+
+                for ( var i = 0; i < NoteCheckCount; i++ )
+                {
+                    var note = CreateRandomNote( random, currentKey );
+
+                    // Rock didn't clean notes in earlier releases, so check both ways.
+                    if ( i % 2 == 0 )
+                    {
+                        note = site.Rock.CleanNote( note );
+                    }
+
+                    var found = CheckNote( site.Rock, note, currentKey, newKey );
+
+                    mentionCount += found ?? 0;
+
+                    if ( found == null )
+                    {
+                        failures.Add( $"note: {note}" );
+                    }
+                }
             }
 
-            Console.WriteLine( $"Rock {version} read {normalCount} normal values, {purposeCount} purpose-specific values and {idKeyCount} IdKeys from the tool. Failures: {failures.Count}" );
+            Console.WriteLine( $"Rock {version} read {normalCount} normal values, {purposeCount} purpose-specific values, {idKeyCount} IdKeys and {mentionCount} mentions from the tool. Failures: {failures.Count}" );
             failures.Take( 20 ).ToList().ForEach( Console.WriteLine );
 
             if ( failures.Count > 0 )
@@ -302,9 +353,55 @@ namespace RockSamples
                 NormalValues = normalCount,
                 PurposeValues = purposeCount,
                 IdKeys = idKeyCount,
+                Mentions = mentionCount,
                 Failures = failures.Count
             }, _json ) );
             return 0;
+        }
+
+        /// <summary>
+        /// Converts a note, and confirms that Rock finds the same people in it and that nothing but their IdKeys changed.
+        /// </summary>
+        /// <returns>How many mentions Rock found, or <c>null</c> if something is wrong.</returns>
+        private static int? CheckNote( RockWorker rock, string note, RockKey oldKey, RockKey newKey )
+        {
+            var result = RowConverter.Convert( note, Shape.Mentions( new IdKeyKind( "PersonAlias" ) ), null, new ConversionContext( new[] { oldKey }, newKey, ( table, id ) => true ) );
+            var mentions = rock.FindMentions( note );
+
+            if ( result.Outcome == RowOutcome.PlainText )
+            {
+                return mentions.Length == 0 ? 0 : ( int? ) null;
+            }
+
+            var ids = mentions.Select( m => oldKey.TryGetId( m, out var id ) ? id : -1 ).ToList();
+            var changedBack = result.NewText ?? string.Empty;
+
+            for ( var id = 1; id <= HighestMentionId; id++ )
+            {
+                changedBack = changedBack.Replace( newKey.GetIdKey( id ), oldKey.GetIdKey( id ) );
+            }
+
+            return changedBack == note && result.NewText != note && rock.FindMentions( result.NewText ).Select( rock.GetId ).SequenceEqual( ids.Cast<int?>() ) ? mentions.Length : ( int? ) null;
+        }
+
+        private static string CreateRandomNote( Random random, RockKey key )
+        {
+            var note = new StringBuilder();
+
+            for ( var parts = random.Next( 1, 8 ); parts > 0; parts-- )
+            {
+                var idKey = key.GetIdKey( random.Next( 1, HighestMentionId + 1 ) );
+                var mentions = new[]
+                {
+                    $"<span class=\"mention\" data-identifier=\"{idKey}\">@Zo\u00eb &amp; Ted</span>",
+                    $"<span data-identifier='{idKey}' contenteditable=\"false\" class='mention'>@Ted</span>",
+                    $"<div><span class=\"mention\" data-identifier=\"{idKey}\">@Ted</span><br></div>"
+                };
+
+                note.Append( random.Next( 2 ) == 0 ? mentions[random.Next( mentions.Length )] : CreateRandomText( random ) );
+            }
+
+            return note.ToString();
         }
 
         private static string CreateRandomText( Random random )

@@ -1,16 +1,25 @@
 using System;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 
 namespace DataEncryptionKeyRotator.Crypto
 {
     /// <summary>
-    /// Rock's v1 encryption format, used by every 17.x release.
+    /// Rock's normal encryption, in both of its formats.
     /// </summary>
     /// <remarks>
-    /// Stored as Base64 of a 4-byte IV length, the IV, then AES-256-CBC
-    /// encrypted UTF-8. Decrypted values stay as bytes, because turning them
-    /// into text and back could change them.
+    /// <para>
+    /// V1 is stored as Base64 of a 4-byte IV length, the IV, then AES-256-CBC
+    /// encrypted UTF-8. V2 adds an authentication code and "V2" to the end,
+    /// uses keys derived from the v1 key, and starts the text with a byte
+    /// order mark. Its extra 34 bytes mean that a value's length always shows
+    /// which format it has.
+    /// </para>
+    /// <para>
+    /// Decrypted values stay as bytes, because turning them into text and back
+    /// could change them. They never include the byte order mark that v2 adds.
+    /// </para>
     /// </remarks>
     public static class NormalEncryption
     {
@@ -25,24 +34,32 @@ namespace DataEncryptionKeyRotator.Crypto
 
         private const int HeaderLength = sizeof( int ) + IvLength;
 
+        private const int CodeLength = 32;
+
+        private static readonly byte[] _v2Footer = Encoding.ASCII.GetBytes( "V2" );
+
+        private static readonly byte[] _v2KeyLabel = Encoding.UTF8.GetBytes( "Rock.Security.Encryption.v2" );
+
+        private static readonly byte[] _byteOrderMark = Encoding.UTF8.GetPreamble();
+
         private static readonly UTF8Encoding _strictUtf8 = new UTF8Encoding( false, true );
 
         /// <summary>
         /// Encrypts a value with a new random IV.
         /// </summary>
-        public static string Encrypt( byte[] plainBytes, RockKey key ) => Encrypt( plainBytes, key.EncryptionKey, CreateIv );
+        public static string Encrypt( byte[] plainBytes, RockKey key, EncryptionFormat format ) => Encrypt( plainBytes, key.EncryptionKey, format, CreateIv );
 
         /// <summary>
-        /// Decrypts a value. Returns <c>false</c> if it is damaged, or if this key didn't encrypt it.
+        /// Decrypts a value in either format. Returns <c>false</c> if it is damaged, or if this key didn't encrypt it.
         /// </summary>
         /// <remarks>
-        /// The format has no integrity check, so about 1 in 250 values also
-        /// passes the padding check with the wrong key. Requiring valid UTF-8
-        /// rejects almost all of those.
+        /// V1 has no integrity check, so about 1 in 250 values also passes the
+        /// padding check with the wrong key. Requiring valid UTF-8 rejects
+        /// almost all of those.
         /// </remarks>
-        public static bool TryDecrypt( string encrypted, RockKey key, out byte[] plainBytes ) => TryDecrypt( encrypted, key.EncryptionKey, out plainBytes );
+        public static bool TryDecrypt( string encrypted, RockKey key, out byte[] plainBytes, out EncryptionFormat format ) => TryDecrypt( encrypted, key.EncryptionKey, out plainBytes, out format );
 
-        internal static string Encrypt( byte[] plainBytes, byte[] encryptionKey, Func<byte[]> createIv )
+        internal static string Encrypt( byte[] plainBytes, byte[] encryptionKey, EncryptionFormat format, Func<byte[]> createIv )
         {
             // Rock never encrypts empty text. It saves an empty string instead.
             if ( plainBytes == null || plainBytes.Length == 0 )
@@ -52,51 +69,76 @@ namespace DataEncryptionKeyRotator.Crypto
 
             while ( true )
             {
-                var stored = EncryptWithIv( plainBytes, encryptionKey, createIv() );
+                var stored = EncryptWithIv( plainBytes, encryptionKey, format, createIv() );
 
-                // Rock 18.2.0 and later treat any value ending in "V2" as the
-                // newer format, so they couldn't read this one.
-                if ( stored[stored.Length - 2] != 'V' || stored[stored.Length - 1] != '2' )
+                // Rock 18.2.0 and later treat any value ending in "V2" as v2, so they couldn't read a v1 value that does.
+                if ( format == EncryptionFormat.V2 || !HasV2Footer( stored ) )
                 {
                     return Convert.ToBase64String( stored );
                 }
             }
         }
 
-        internal static byte[] EncryptWithIv( byte[] plainBytes, byte[] encryptionKey, byte[] iv )
+        internal static byte[] EncryptWithIv( byte[] plainBytes, byte[] encryptionKey, EncryptionFormat format, byte[] iv )
         {
-            using ( var aes = CreateAes( encryptionKey, iv ) )
-            using ( var encryptor = aes.CreateEncryptor() )
+            var header = BitConverter.GetBytes( IvLength ).Concat( iv );
+
+            if ( format == EncryptionFormat.V1 )
             {
-                var encryptedBytes = encryptor.TransformFinalBlock( plainBytes, 0, plainBytes.Length );
-                var stored = new byte[HeaderLength + encryptedBytes.Length];
-
-                BitConverter.GetBytes( IvLength ).CopyTo( stored, 0 );
-                iv.CopyTo( stored, sizeof( int ) );
-                encryptedBytes.CopyTo( stored, HeaderLength );
-
-                return stored;
+                return header.Concat( EncryptAes( plainBytes, encryptionKey, iv ) ).ToArray();
             }
+
+            var (aesKey, codeKey) = DeriveV2Keys( encryptionKey );
+            var data = header.Concat( EncryptAes( _byteOrderMark.Concat( plainBytes ).ToArray(), aesKey, iv ) ).ToArray();
+
+            return data.Concat( ComputeHmac( codeKey, data ) ).Concat( _v2Footer ).ToArray();
         }
 
-        internal static bool TryDecrypt( string encrypted, byte[] encryptionKey, out byte[] plainBytes )
+        internal static bool TryDecrypt( string encrypted, byte[] encryptionKey, out byte[] plainBytes, out EncryptionFormat format )
         {
             plainBytes = null;
 
-            if ( !TryParse( encrypted, out var stored ) )
+            if ( !TryParse( encrypted, out var stored, out format ) )
             {
                 return false;
             }
+
+            if ( format == EncryptionFormat.V1 )
+            {
+                return TryDecryptText( stored, stored.Length, encryptionKey, out plainBytes );
+            }
+
+            var (aesKey, codeKey) = DeriveV2Keys( encryptionKey );
+            var dataLength = stored.Length - CodeLength - _v2Footer.Length;
+
+            if ( !ComputeHmac( codeKey, stored.Take( dataLength ).ToArray() ).SequenceEqual( stored.Skip( dataLength ).Take( CodeLength ) )
+                || !TryDecryptText( stored, dataLength, aesKey, out var text ) )
+            {
+                return false;
+            }
+
+            if ( text.Take( _byteOrderMark.Length ).SequenceEqual( _byteOrderMark ) )
+            {
+                text = text.Skip( _byteOrderMark.Length ).ToArray();
+            }
+
+            plainBytes = text.Length == 0 ? null : text;
+            return plainBytes != null;
+        }
+
+        private static bool TryDecryptText( byte[] stored, int dataLength, byte[] aesKey, out byte[] plainBytes )
+        {
+            plainBytes = null;
 
             var iv = new byte[IvLength];
             Buffer.BlockCopy( stored, sizeof( int ), iv, 0, IvLength );
 
             try
             {
-                using ( var aes = CreateAes( encryptionKey, iv ) )
+                using ( var aes = CreateAes( aesKey, iv ) )
                 using ( var decryptor = aes.CreateDecryptor() )
                 {
-                    var decrypted = decryptor.TransformFinalBlock( stored, HeaderLength, stored.Length - HeaderLength );
+                    var decrypted = decryptor.TransformFinalBlock( stored, HeaderLength, dataLength - HeaderLength );
 
                     _strictUtf8.GetCharCount( decrypted );
 
@@ -120,9 +162,10 @@ namespace DataEncryptionKeyRotator.Crypto
             }
         }
 
-        private static bool TryParse( string encrypted, out byte[] stored )
+        private static bool TryParse( string encrypted, out byte[] stored, out EncryptionFormat format )
         {
             stored = null;
+            format = EncryptionFormat.V1;
 
             if ( encrypted == null || !encrypted.StartsWith( Prefix, StringComparison.Ordinal ) )
             {
@@ -138,9 +181,52 @@ namespace DataEncryptionKeyRotator.Crypto
                 return false;
             }
 
-            return stored.Length > HeaderLength
-                && ( stored.Length - HeaderLength ) % BlockLength == 0
-                && BitConverter.ToInt32( stored, 0 ) == IvLength;
+            if ( BitConverter.ToInt32( stored, 0 ) != IvLength )
+            {
+                return false;
+            }
+
+            if ( HasWholeBlocks( stored.Length - HeaderLength ) )
+            {
+                return true;
+            }
+
+            format = EncryptionFormat.V2;
+
+            return HasWholeBlocks( stored.Length - HeaderLength - CodeLength - _v2Footer.Length ) && HasV2Footer( stored );
+        }
+
+        private static bool HasWholeBlocks( int length ) => length > 0 && length % BlockLength == 0;
+
+        private static bool HasV2Footer( byte[] stored ) => stored[stored.Length - 2] == _v2Footer[0] && stored[stored.Length - 1] == _v2Footer[1];
+
+        /// <summary>
+        /// Derives the two v2 keys with HKDF-SHA256.
+        /// </summary>
+        private static (byte[] AesKey, byte[] CodeKey) DeriveV2Keys( byte[] encryptionKey )
+        {
+            var secret = ComputeHmac( RockKey.SaltBytes, encryptionKey );
+            var aesKey = ComputeHmac( secret, _v2KeyLabel.Concat( new byte[] { 1 } ).ToArray() );
+            var codeKey = ComputeHmac( secret, aesKey.Concat( _v2KeyLabel ).Concat( new byte[] { 2 } ).ToArray() );
+
+            return (aesKey, codeKey);
+        }
+
+        private static byte[] ComputeHmac( byte[] key, byte[] data )
+        {
+            using ( var hmac = new HMACSHA256( key ) )
+            {
+                return hmac.ComputeHash( data );
+            }
+        }
+
+        private static byte[] EncryptAes( byte[] plainBytes, byte[] aesKey, byte[] iv )
+        {
+            using ( var aes = CreateAes( aesKey, iv ) )
+            using ( var encryptor = aes.CreateEncryptor() )
+            {
+                return encryptor.TransformFinalBlock( plainBytes, 0, plainBytes.Length );
+            }
         }
 
         private static Aes CreateAes( byte[] encryptionKey, byte[] iv )

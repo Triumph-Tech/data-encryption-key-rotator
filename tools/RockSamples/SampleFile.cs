@@ -1,5 +1,10 @@
 using System.Collections.Generic;
 
+using DataEncryptionKeyRotator.Crypto;
+
+using Newtonsoft.Json;
+using Newtonsoft.Json.Converters;
+
 namespace RockSamples
 {
     /// <summary>
@@ -41,6 +46,13 @@ namespace RockSamples
         public string Name { get; set; }
 
         public string Purpose { get; set; }
+
+        /// <summary>
+        /// Files from releases that have only v1 leave this out.
+        /// </summary>
+        [JsonProperty( DefaultValueHandling = DefaultValueHandling.Ignore )]
+        [JsonConverter( typeof( StringEnumConverter ) )]
+        public EncryptionFormat Format { get; set; }
 
         public string Text { get; set; }
 

@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <Content Include="..\..\test-data\**\encryption.json;..\..\test-data\**\manifest.json" LinkBase="test-data" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\README.md;..\..\CHANGELOG.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

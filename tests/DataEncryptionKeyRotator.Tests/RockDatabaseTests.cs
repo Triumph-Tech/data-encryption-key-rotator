@@ -4,6 +4,7 @@ using System.Data.SqlClient;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 
 using DataEncryptionKeyRotator.Conversion;
@@ -20,10 +21,10 @@ using Newtonsoft.Json.Linq;
 namespace DataEncryptionKeyRotator.Tests
 {
     /// <summary>
-    /// Compares the scan and conversion of the test database in <c>test-data/v17</c> with its manifest. Only reads.
+    /// Compares the scan and conversion of a test database in <c>test-data</c> with its manifest. Only reads.
     /// </summary>
     /// <remarks>
-    /// Runs only when <c>KEY_ROTATOR_TEST_ROCK</c> is the website folder that uses that database.
+    /// Runs only when <c>KEY_ROTATOR_TEST_ROCK</c> is the website folder that uses the v17 or v19 database.
     /// </remarks>
     [TestClass]
     [TestCategory( "RockDatabase" )]
@@ -131,7 +132,7 @@ namespace DataEncryptionKeyRotator.Tests
                 {
                     case "convert":
                         Assert.AreEqual( RowOutcome.Converted, row.Result.Outcome, name );
-                        AssertConverted( item, row.Result.NewText, newKey );
+                        AssertConverted( item, row, newKey );
                         break;
                     case "leaveAlone":
                         Assert.AreEqual( RowOutcome.PlainText, row.Result.Outcome, name );
@@ -142,8 +143,8 @@ namespace DataEncryptionKeyRotator.Tests
                 }
             }
 
-            // 143 to convert, 19 problems and 6 rows of plain text.
-            Assert.AreEqual( 168, checkedCount );
+            // v17 has 143 to convert, 19 problems and 6 rows of plain text. v19 replaces 3 of those and adds 36.
+            Assert.AreEqual( IsV19 ? 201 : 168, checkedCount );
         }
 
         private static ProblemReason GetExpectedProblem( JToken item )
@@ -156,16 +157,25 @@ namespace DataEncryptionKeyRotator.Tests
         /// <summary>
         /// Reads the value from the new text with Json.NET, not the tool's own reader, and compares it with the manifest.
         /// </summary>
-        private static void AssertConverted( JToken item, string newText, RockKey newKey )
+        private static void AssertConverted( JToken item, ConvertedRow row, RockKey newKey )
         {
             var name = ( string ) item["name"];
             var path = ( string ) item["path"];
-            var token = ( JToken ) newText;
+            var token = ( JToken ) row.Result.NewText;
+
+            if ( path == "mentions" )
+            {
+                var idKey = new Regex( "(?<=data-identifier=\")[^\"]*" );
+
+                Assert.AreEqual( idKey.Replace( row.OldText, "" ), idKey.Replace( row.Result.NewText, "" ), name );
+                token = new JArray( idKey.Matches( row.Result.NewText ).Cast<Match>().Select( m => m.Value ) );
+                path = null;
+            }
 
             foreach ( var part in string.IsNullOrEmpty( path ) ? Array.Empty<string>() : path.Split( new[] { " > " }, StringSplitOptions.None ) )
             {
                 // A field's Guid needs quoting in a JSONPath.
-                token = JObject.Parse( ( string ) token ).SelectToken( Regex.Replace( part.Replace( "[]", string.Empty ), @"FieldValues\.(.+)$", "FieldValues['$1']" ), true );
+                token = JToken.Parse( ( string ) token ).SelectToken( Regex.Replace( part.Replace( "[]", string.Empty ), @"FieldValues\.(.+)$", "FieldValues['$1']" ), true );
             }
 
             if ( ( ( string ) item["format"] ).StartsWith( "idkey" ) )
@@ -179,8 +189,15 @@ namespace DataEncryptionKeyRotator.Tests
 
             var purpose = ( string ) item["purpose"];
             byte[] plain;
+            EncryptionFormat format;
 
-            Assert.IsTrue( purpose == null ? NormalEncryption.TryDecrypt( ( string ) token, newKey, out plain ) : PurposeEncryption.TryDecrypt( ( string ) token, newKey, purpose, out plain ), name );
+            Assert.IsTrue( purpose == null ? NormalEncryption.TryDecrypt( ( string ) token, newKey, out plain, out format ) : PurposeEncryption.TryDecrypt( ( string ) token, newKey, purpose, out plain, out format ), name );
+            Assert.AreEqual( name.StartsWith( "v2/" ) ? EncryptionFormat.V2 : EncryptionFormat.V1, format, name );
+
+            for ( var layer = ( int? ) item["layers"] ?? 1; layer > 1; layer-- )
+            {
+                Assert.IsTrue( NormalEncryption.TryDecrypt( Encoding.UTF8.GetString( plain ), newKey, out plain, out _ ), name );
+            }
 
             using ( var sha = SHA256.Create() )
             {
@@ -188,7 +205,30 @@ namespace DataEncryptionKeyRotator.Tests
             }
         }
 
-        private static JToken LoadManifest() => JObject.Parse( File.ReadAllText( Path.Combine( AppDomain.CurrentDomain.BaseDirectory, "test-data", "v17", "manifest.json" ) ) )["items"];
+        private static bool IsV19 => RockSite.Load( _folder ).Version.StartsWith( "19." );
+
+        /// <remarks>
+        /// The v19 database is an upgraded copy of the v17 one. A v19 item replaces every v17 item for the same row.
+        /// </remarks>
+        private static IReadOnlyList<JToken> LoadManifest()
+        {
+            var v17 = LoadItems( "v17" );
+
+            if ( !IsV19 )
+            {
+                return v17;
+            }
+
+            var v19 = LoadItems( "v19" );
+            var replaced = new HashSet<string>( v19.Select( GetRowName ) );
+
+            return v17.Where( i => !replaced.Contains( GetRowName( i ) ) ).Concat( v19 ).ToList();
+        }
+
+        private static IReadOnlyList<JToken> LoadItems( string folder )
+        {
+            return JObject.Parse( File.ReadAllText( Path.Combine( AppDomain.CurrentDomain.BaseDirectory, "test-data", folder, "manifest.json" ) ) )["items"].ToList();
+        }
 
         private static string GetRowName( JToken item ) => $"{item["table"]}.{item["column"]} {item["rowId"]}";
 
@@ -197,10 +237,10 @@ namespace DataEncryptionKeyRotator.Tests
         /// </summary>
         private static IEnumerable<string> GetKnownRowsInManifest()
         {
-            var tables = Profile.For( "17.14.1" ).Locations.Select( l => l.Table ).ToList();
+            var tables = Profile.For( RockSite.Load( _folder ).Version ).Locations.Select( l => l.Table ).ToList();
 
             return LoadManifest()
-                .Where( i => tables.Contains( ( string ) i["table"] ) && ( string ) i["column"] != "ValueFormatted" )
+                .Where( i => tables.Contains( ( string ) i["table"] ) && ( string ) i["column"] != "ValueFormatted" && ( string ) i["column"] != "Key" )
                 .Where( i => ( string ) i["format"] != "null" && ( string ) i["format"] != "empty" )
                 .Where( i => !( ( string ) i["name"] ).StartsWith( "idKeyHistory/" ) )
                 .Select( GetRowName )
@@ -209,11 +249,13 @@ namespace DataEncryptionKeyRotator.Tests
 
         private static IEnumerable<string> GetKnownRowsInDatabase()
         {
-            using ( var connection = new SqlConnection( RockSite.Load( _folder ).ConnectionString ) )
+            var site = RockSite.Load( _folder );
+
+            using ( var connection = new SqlConnection( site.ConnectionString ) )
             {
                 connection.Open();
 
-                foreach ( var location in Profile.For( "17.14.1" ).Locations )
+                foreach ( var location in Profile.For( site.Version ).Locations )
                 {
                     using ( var command = new SqlCommand( $"SELECT t.[Id] FROM [{location.Table}] t WHERE t.[{location.Column}] <> '' AND {location.Rows ?? "1 = 1"}", connection ) )
                     using ( var reader = command.ExecuteReader() )
