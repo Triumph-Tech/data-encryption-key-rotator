@@ -17,6 +17,9 @@ A command-line tool that replaces a Rock RMS site's `DataEncryptionKey`, re-encr
 | 19.5.0 | Encryption and IdKeys checked with Rock's own code. Not yet run on a 19.5.0 site |
 | 19.6.0 | Encryption and IdKeys checked with Rock's own code. Not yet run on a 19.6.0 site |
 | 19.7.0 | Encryption and IdKeys checked with Rock's own code. Not yet run on a 19.7.0 site |
+| 19.8.1 | Encryption and IdKeys checked with Rock's own code. Not yet run on a 19.8.1 site |
+| 19.9.0 | Encryption and IdKeys checked with Rock's own code. Not yet run on a 19.9.0 site |
+| 19.10.0 | Encryption and IdKeys checked with Rock's own code. Not yet run on a 19.10.0 site |
 | 19.11.0 | Also run on a full test site |
 
 The data inventories for [v17](docs/data-inventory/v17.md) and [v19](docs/data-inventory/v19.md) list what is converted.

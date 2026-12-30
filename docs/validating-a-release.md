@@ -20,6 +20,9 @@ Follow these steps when a site needs the tool and its Rock release isn't support
 
 | Release | Compared with | Date | Rock commit | Test database backup | Notes |
 |-|-|-|-|-|-|
+| 19.10.0 | 19.9.0 | 2026-12-30 | `d0865e7dad` | None needed | No new locations. Rock encrypts more settings at startup. Its encryption code is the same as 19.11.0 |
+| 19.9.0 | 19.8.1 | 2026-12-30 | `38d6ade699` | None needed | No new locations. Rock encrypts some existing plain-text settings at startup |
+| 19.8.1 | 19.11.0 | 2026-12-30 | `85705ceb0b` | None needed | Stores more than 19.7.0: purpose-specific signatures and matrix keys, and more encrypted settings. All of it is in the 19.11.0 validation |
 | 19.7.0 | 19.6.0 | 2026-12-30 | `e6d10b283d` | None needed | No new locations. Purpose-specific encryption was added, but only for values that aren't saved |
 | 19.6.0 | 19.5.0 | 2026-12-30 | `a69e442c13` | None needed | No changes to encryption or saved values |
 | 19.5.0 | 19.4.4 | 2026-12-30 | `527fb66137` | None needed | No changes to encryption or saved values |
