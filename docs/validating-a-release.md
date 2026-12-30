@@ -20,7 +20,7 @@ Follow these steps when a site needs the tool and its Rock release isn't support
 
 | Release | Compared with | Date | Rock commit | Test database backup | Notes |
 |-|-|-|-|-|-|
-| 19.1.8 | 19.11.0 | 2026-12-30 | `7f48bfbe3f` | In SQL Server's backup folder on the developer PC | Run on a 19.1.8 test database, and Rock read the results. Nothing is saved that 19.11.0 doesn't also save. **A person still needs to approve the list of saved IdKeys** |
+| 19.1.8 | 19.11.0 | 2026-12-30 | `7f48bfbe3f` | In SQL Server's backup folder on the developer PC | Run on a 19.1.8 test database, and Rock read the results. Nothing is saved that 19.11.0 doesn't also save. A person approved the list of saved IdKeys on 2026-12-30 |
 | 19.11.0 | 17.14.1 | 2026-12-29 | `44ec44c645` | In SQL Server's backup folder on the developer PC | Run on the v19 test database, and Rock read the results. A person approved the list of saved IdKeys on 2026-12-30 |
 | 17.14.1 | First release | 2026-12-23 | `54123e3320` | In SQL Server's backup folder on the developer PC | Run on the v17 test database, and Rock read the results |
 | 17.13.0 | 17.14.1 | 2026-12-23 | `a10b708a74` | None needed | No new locations. Rock 17.13.0 leaves more settings as plain text |
