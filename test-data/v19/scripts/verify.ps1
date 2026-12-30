@@ -21,6 +21,7 @@ function Invoke-RockDll( [object[]]$Operations ) {
 }
 
 function Get-Part( $Text, [string]$Path ) {
+    if ( $Path -eq 'mentions' ) { return , @( [regex]::Matches( $Text, 'data-identifier="([^"]*)"' ) | ForEach-Object { $_.Groups[1].Value } ) }
     foreach ( $piece in $Path -split ' > ' | Where-Object { $_ } ) {
         $Text = $Text | ConvertFrom-Json -Depth 30
         foreach ( $name in $piece -split '\.' | Where-Object { $_ -and $_ -ne '[]' } ) {

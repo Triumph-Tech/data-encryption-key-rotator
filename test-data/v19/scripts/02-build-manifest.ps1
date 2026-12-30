@@ -1,15 +1,15 @@
-# Writes manifest.json from the two files 01-add-data.ps1 saved with -OutFile, for the steps "add" and "sideEffects".
-param( [Parameter( Mandatory )][string]$Added, [Parameter( Mandatory )][string]$SideEffects )
+# Writes manifest.json from the files 01-add-data.ps1 saved with -OutFile. -Added takes the files for the steps "add" and "mentions".
+param( [Parameter( Mandatory )][string[]]$Added, [Parameter( Mandatory )][string]$SideEffects )
 $ErrorActionPreference = 'Stop'
-$found = @( Get-Content $Added -Raw | ConvertFrom-Json )
+$found = @( $Added | ForEach-Object { Get-Content $_ -Raw | ConvertFrom-Json } )
 $rows = @{}; $found | ForEach-Object { $rows["$( $_.table )|$( $_.column )|$( $_.rowId )"] = 1 }
 $found += @( Get-Content $SideEffects -Raw | ConvertFrom-Json ) | Where-Object { -not $rows["$( $_.table )|$( $_.column )|$( $_.rowId )"] }
 $items = foreach ( $group in $found | Group-Object { if ( $_.format -eq 'idKey' ) { "$( $_.table ) $( $_.rowId )" } else { $_.name } } ) {
     $first = $group.Group[0]
     $item = [ordered]@{ name = $first.name; table = $first.table; column = $first.column; rowId = $first.rowId }
     if ( $first.format -eq 'idKey' ) {
-        $list = $first.path -like '`[*'
-        if ( $list ) { $item.name = $first.name -replace '/\d+$'; $item.path = '[]' } elseif ( $first.path ) { $item.path = $first.path }
+        $list = $first.path -match '\[\d+\]$'
+        if ( $list ) { $item.name = $first.name -replace '/\d+$'; $item.path = $first.path -replace '\[\d+\]$' -replace '^$', '[]' } elseif ( $first.path ) { $item.path = $first.path }
         $item.format = if ( $list ) { 'idkeyList' } else { 'idkey' }
         $item.expectedIds = @( $group.Group | ForEach-Object { [int]( $_.text -split ':' )[1] } )
         $item.refersTo = ( $first.text -split ':' )[0]

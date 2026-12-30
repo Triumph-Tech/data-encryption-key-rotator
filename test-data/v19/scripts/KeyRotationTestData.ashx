@@ -13,6 +13,7 @@ using Rock.Configuration;
 using Rock.Data;
 using Rock.Model;
 using Rock.Security;
+using Rock.Utility;
 using Rock.Web.Cache;
 
 /// <summary>
@@ -57,6 +58,9 @@ public class KeyRotationTestData : IHttpHandler
                     AddSystemSettings( rockContext );
                     AddRegistrationSessions( rockContext );
                     AddIdKeys( rockContext );
+                    break;
+                case "mentions":
+                    AddMentions( rockContext );
                     break;
                 case "sideEffects":
                     AddSideEffects( rockContext );
@@ -310,6 +314,35 @@ public class KeyRotationTestData : IHttpHandler
         }
     }
 
+    /// <summary>
+    /// Mentions of two people in a note with the usual Unknown format and a note with the Structured format.
+    /// </summary>
+    private void AddMentions( RockContext rockContext )
+    {
+        var decker = new PersonService( rockContext ).Queryable().Where( p => p.LastName == "Decker" ).ToList();
+        var ted = decker.First( p => p.NickName == "Ted" );
+        var ids = new[] { ted.PrimaryAliasId.Value, decker.First( p => p.NickName == "Cindy" ).PrimaryAliasId.Value };
+        var html = " Hi <span class=\"mention\" data-identifier=\"" + IdHasher.Instance.GetHash( ids[0] ) + "\">@Ted Decker</span>,\r\n\n1 &lt; 2 &amp; \u00e9 \ud83d\ude00<br><span class=\"mention\" data-identifier=\"" + IdHasher.Instance.GetHash( ids[1] ) + "\">@Cindy Decker</span>\n ";
+        var text = ( string ) typeof( NoteService ).GetMethod( "SanitizeNoteText", BindingFlags.Static | BindingFlags.NonPublic ).Invoke( null, new object[] { html } );
+
+        var usual = NoteTypeCache.All().First( t => t.UserSelectable && t.EntityTypeId == EntityTypeCache.Get<Person>().Id );
+        var structured = new NoteType { Name = "Key Rotation Structured", EntityTypeId = EntityTypeCache.Get<Person>().Id, FormatType = Rock.Enums.Core.NoteFormatType.Structured, IsMentionEnabled = true };
+        new NoteTypeService( rockContext ).Add( structured );
+        rockContext.SaveChanges();
+
+        foreach ( var type in new[] { Tuple.Create( "unknown", usual.Id ), Tuple.Create( "structured", structured.Id ) } )
+        {
+            var note = new Note { NoteTypeId = type.Item2, EntityId = ted.Id, Text = text };
+            new NoteService( rockContext ).Add( note );
+            rockContext.SaveChanges();
+
+            for ( var i = 0; i < ids.Length; i++ )
+            {
+                Add( "v2/mentions/" + type.Item1 + "/" + i, "Note", "Text", note.Id, "PersonAlias:" + ids[i], "mentions[" + i + "]", format: "idKey", how: "NoteService.SanitizeNoteText" );
+            }
+        }
+    }
+
     private static void AddPreference( RockContext rockContext, Person person, string blockTypeGuid, string key, string value )
     {
         var blockTypeId = BlockTypeCache.GetId( blockTypeGuid.AsGuid() ).Value;
@@ -397,6 +430,11 @@ public class KeyRotationTestData : IHttpHandler
         foreach ( var detail in new FinancialPaymentDetailService( rockContext ).Queryable().AsNoTracking().OrderByDescending( d => d.Id ).Take( 12 ).ToList() )
         {
             Add( "read/paymentDetail", "FinancialPaymentDetail", "NameOnCardEncrypted", detail.Id, detail.NameOnCard + "|" + detail.ExpirationMonth + "|" + detail.ExpirationYear );
+        }
+
+        foreach ( var note in new NoteService( rockContext ).Queryable().AsNoTracking().Where( n => n.Text.Contains( "data-identifier" ) ).ToList() )
+        {
+            Add( "read/mentions", "Note", "Text", note.Id, string.Join( ",", NoteService.GetMentionIdKeysFromContent( note.Text ).Select( k => IdHasher.Instance.GetId( k ) ) ) );
         }
 
         foreach ( var document in new SignatureDocumentService( rockContext ).Queryable().AsNoTracking().ToList() )

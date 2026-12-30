@@ -69,6 +69,11 @@ namespace DataEncryptionKeyRotator.Conversion
                     return Fail( result.Problem.Value );
                 }
 
+                if ( result.Value == null )
+                {
+                    continue;
+                }
+
                 changes.Add( (value, result) );
             }
 

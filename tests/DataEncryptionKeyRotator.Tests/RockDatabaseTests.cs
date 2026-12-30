@@ -132,7 +132,7 @@ namespace DataEncryptionKeyRotator.Tests
                 {
                     case "convert":
                         Assert.AreEqual( RowOutcome.Converted, row.Result.Outcome, name );
-                        AssertConverted( item, row.Result.NewText, newKey );
+                        AssertConverted( item, row, newKey );
                         break;
                     case "leaveAlone":
                         Assert.AreEqual( RowOutcome.PlainText, row.Result.Outcome, name );
@@ -143,8 +143,8 @@ namespace DataEncryptionKeyRotator.Tests
                 }
             }
 
-            // v17 has 143 to convert, 19 problems and 6 rows of plain text. v19 replaces 3 of those and adds 34.
-            Assert.AreEqual( IsV19 ? 199 : 168, checkedCount );
+            // v17 has 143 to convert, 19 problems and 6 rows of plain text. v19 replaces 3 of those and adds 36.
+            Assert.AreEqual( IsV19 ? 201 : 168, checkedCount );
         }
 
         private static ProblemReason GetExpectedProblem( JToken item )
@@ -157,11 +157,20 @@ namespace DataEncryptionKeyRotator.Tests
         /// <summary>
         /// Reads the value from the new text with Json.NET, not the tool's own reader, and compares it with the manifest.
         /// </summary>
-        private static void AssertConverted( JToken item, string newText, RockKey newKey )
+        private static void AssertConverted( JToken item, ConvertedRow row, RockKey newKey )
         {
             var name = ( string ) item["name"];
             var path = ( string ) item["path"];
-            var token = ( JToken ) newText;
+            var token = ( JToken ) row.Result.NewText;
+
+            if ( path == "mentions" )
+            {
+                var idKey = new Regex( "(?<=data-identifier=\")[^\"]*" );
+
+                Assert.AreEqual( idKey.Replace( row.OldText, "" ), idKey.Replace( row.Result.NewText, "" ), name );
+                token = new JArray( idKey.Matches( row.Result.NewText ).Cast<Match>().Select( m => m.Value ) );
+                path = null;
+            }
 
             foreach ( var part in string.IsNullOrEmpty( path ) ? Array.Empty<string>() : path.Split( new[] { " > " }, StringSplitOptions.None ) )
             {

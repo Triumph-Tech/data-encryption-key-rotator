@@ -374,6 +374,38 @@
       "how": "FinancialTransaction with Encryption.EncryptString, as the mobile and REST check scanners do"
     },
     {
+      "name": "v2/mentions/unknown",
+      "table": "Note",
+      "column": "Text",
+      "rowId": 11,
+      "path": "mentions",
+      "format": "idkeyList",
+      "expectedIds": [
+        17,
+        16
+      ],
+      "refersTo": "PersonAlias",
+      "action": "convert",
+      "method": "rock",
+      "how": "NoteService.SanitizeNoteText"
+    },
+    {
+      "name": "v2/mentions/structured",
+      "table": "Note",
+      "column": "Text",
+      "rowId": 12,
+      "path": "mentions",
+      "format": "idkeyList",
+      "expectedIds": [
+        17,
+        16
+      ],
+      "refersTo": "PersonAlias",
+      "action": "convert",
+      "method": "rock",
+      "how": "NoteService.SanitizeNoteText"
+    },
+    {
       "name": "v2/preference/notes",
       "table": "PersonPreference",
       "column": "Value",

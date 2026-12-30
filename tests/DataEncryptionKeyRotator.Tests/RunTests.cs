@@ -127,23 +127,52 @@ namespace DataEncryptionKeyRotator.Tests
         }
 
         [TestMethod]
+        [DataRow( "17.13.0" )]
+        [DataRow( "17.14.1" )]
+        [DataRow( "19.11.0" )]
+        public void Run_ConvertsMentionsAndNothingElseInTheNote( string rockVersion )
+        {
+            _site.Dispose();
+            _site = new TestSite( rockVersion );
+
+            if ( rockVersion == "19.11.0" )
+            {
+                AddRock19Tables();
+            }
+
+            const string Unknown = "1", Unstructured = "2", Structured = "3";
+            var note = " Hi <span class=\"mention\" data-identifier=\"{0}\">@Zoë 😀</span>,\r\n\n<div>1 &lt; 2 &amp; 3&nbsp;</div>\t<br>{0} ";
+            var old = _current.GetIdKey( 21 );
+
+            _site.Execute( $"INSERT INTO [PersonAlias] VALUES ( 21 ); INSERT INTO [NoteType] VALUES ( {Unknown}, 0 ), ( {Unstructured}, 1 ), ( {Structured}, 2 )" );
+            _site.Execute( $"INSERT INTO [Note] VALUES ( {Unknown}, @0 ), ( {Structured}, @0 ), ( {Unstructured}, @0 ), ( {Unknown}, 'no mention' ), ( {Unknown}, NULL ), ( {Unknown}, @1 )", string.Format( note, old ), string.Format( note, _current.GetIdKey( 99 ) ) );
+            Scan();
+
+            Assert.AreEqual( 0, Run( _allYes ), _output );
+
+            var converted = note.Replace( "\"{0}\"", $"\"{GetNewKey().GetIdKey( 21 )}\"" ).Replace( "{0}", old );
+
+            Assert.AreEqual( converted, _site.GetValue<string>( "SELECT [Text] FROM [Note] WHERE [Id] = 1" ) );
+            Assert.AreEqual( converted, _site.GetValue<string>( "SELECT [Text] FROM [Note] WHERE [Id] = 2" ) );
+            Assert.AreEqual( string.Format( note, old ), _site.GetValue<string>( "SELECT [Text] FROM [Note] WHERE [Id] = 3" ), "Rock doesn't look for mentions in unstructured notes." );
+            Assert.AreEqual( "no mention", _site.GetValue<string>( "SELECT [Text] FROM [Note] WHERE [Id] = 4" ) );
+            Assert.AreEqual( string.Format( note, _current.GetIdKey( 99 ) ), _site.GetValue<string>( "SELECT [Text] FROM [Note] WHERE [Id] = 6" ), "There is no alias 99." );
+            Assert.AreEqual( 0, _site.GetValue<int>( "SELECT COUNT(*) FROM [_KeyRotationProblem]" ) );
+        }
+
+        [TestMethod]
         public void Run_ConvertsWhatRock19Added()
         {
             _site.Dispose();
             _site = new TestSite( "19.11.0" );
+            AddRock19Tables();
             _site.Execute( @"
-CREATE TABLE [Person] ( [Id] INT PRIMARY KEY );
-CREATE TABLE [Group] ( [Id] INT PRIMARY KEY );
-CREATE TABLE [NoteType] ( [Id] INT PRIMARY KEY );
-CREATE TABLE [Block] ( [Id] INT PRIMARY KEY, [BlockTypeId] INT NOT NULL );
-CREATE TABLE [PersonPreference] ( [Id] INT IDENTITY PRIMARY KEY, [Key] NVARCHAR(250) NOT NULL, [Value] NVARCHAR(MAX) );
-CREATE TABLE [AIAgentSessionAnchor] ( [Id] INT IDENTITY PRIMARY KEY, [EntityTypeId] INT NOT NULL, [PayloadJson] NVARCHAR(MAX) );
 INSERT INTO [EntityType] VALUES ( 4, 'Rock.Model.Group' );
 INSERT INTO [BlockType] VALUES ( 2, 'D87B84DC-7AD9-42A2-B18D-88B7E71DADA8' ), ( 3, '2E4292B9-CD68-41E9-86BD-356ACCD54F36' );
 INSERT INTO [Block] VALUES ( 20, 2 ), ( 30, 3 ), ( 40, 1 );
 INSERT INTO [Person] VALUES ( 11 );
 INSERT INTO [Group] VALUES ( 12 );
-INSERT INTO [NoteType] VALUES ( 13 );" );
+INSERT INTO [NoteType] VALUES ( 13, 0 );" );
             _site.Execute( "INSERT INTO [AIAgentSessionAnchor] VALUES ( 1, @0 ), ( 4, @1 ), ( 4, '' )", $"{{\"EntityKey\":\"{_current.GetIdKey( 11 )}\"}}", $"{{\"EntityKey\":\"{_current.GetIdKey( 12 )}\"}}" );
             _site.Execute(
                 "INSERT INTO [PersonPreference] VALUES ( 'block-20-selected-note-type', @0 ), ( 'block-20-selected-note-type', '' ), ( 'block-30-message-filter-component', @1 ), ( 'block-40-selected-note-type', @0 )",
@@ -521,6 +550,16 @@ INSERT INTO [NoteType] VALUES ( 13 );" );
         }
 
         private string ConfigPath => Path.Combine( _site.Folder, "web.config" );
+
+        private void AddRock19Tables()
+        {
+            _site.Execute( @"
+CREATE TABLE [Person] ( [Id] INT PRIMARY KEY );
+CREATE TABLE [Group] ( [Id] INT PRIMARY KEY );
+CREATE TABLE [Block] ( [Id] INT PRIMARY KEY, [BlockTypeId] INT NOT NULL );
+CREATE TABLE [PersonPreference] ( [Id] INT IDENTITY PRIMARY KEY, [Key] NVARCHAR(250) NOT NULL, [Value] NVARCHAR(MAX) );
+CREATE TABLE [AIAgentSessionAnchor] ( [Id] INT IDENTITY PRIMARY KEY, [EntityTypeId] INT NOT NULL, [PayloadJson] NVARCHAR(MAX) );" );
+        }
 
         private void AddSignatures( int count )
         {

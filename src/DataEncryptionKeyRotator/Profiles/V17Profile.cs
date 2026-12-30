@@ -20,6 +20,9 @@ namespace DataEncryptionKeyRotator.Profiles
             new JsonPath( "TemplateId", new IdKeyKind( "GroupType" ) ),
             new JsonPath( "AreaIds[]", new IdKeyKind( "GroupType" ) ) );
 
+        // Rock looks up the person of every mention it finds, and ignores the ones it can't find.
+        private static readonly Shape _mentions = Shape.Mentions( new IdKeyKind( "PersonAlias", canBeDead: true ) );
+
         private const string MatrixPurpose = "Rock.Field.Types.MatrixFieldType.AttributeMatrixKey";
 
         private const string ChatConfiguration = "core_ChatConfiguration";
@@ -96,7 +99,10 @@ WHERE d.[Guid] = 'F986008C-99BB-4C48-8A6E-38C8A121D75B'
                 new Location( "Saved check-in configurations", "AttributeValue", "Value", $"t.[AttributeId] IN ( {CheckInConfigurationAttributeIds} )", _checkInConfiguration ),
                 MobileCheckInSetting( "ConfigurationTemplate", Shape.Whole( new IdKeyKind( "GroupType" ) ) ),
                 MobileCheckInSetting( "Areas", Shape.CommaList( new IdKeyKind( "GroupType" ) ) ),
-                MobileCheckInSetting( "Kiosk", Shape.Whole( new IdKeyKind( "Device" ) ) )
+                MobileCheckInSetting( "Kiosk", Shape.Whole( new IdKeyKind( "Device" ) ) ),
+
+                // FormatType 1 is Unstructured. Rock looks for mentions in the other two, and most note types are 0, Unknown.
+                new Location( "Mentions in notes", "Note", "Text", "ISNULL( t.[Text], '' ) LIKE '%data-identifier%' AND t.[NoteTypeId] NOT IN ( SELECT n.[Id] FROM [NoteType] n WHERE n.[FormatType] = 1 )", _mentions )
             };
 
             locations.AddRange( _systemSettings.Select( key => SystemSetting( key, key == ChatConfiguration ? Shape.Json( new JsonPath( "ApiSecret", Encrypted.Normal ) ) : null ) ) );

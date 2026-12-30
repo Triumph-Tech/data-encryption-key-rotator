@@ -83,14 +83,20 @@ namespace DataEncryptionKeyRotator.Tests
             Assert.AreEqual( 0, Create( null, $"  {_copy.ConnectionString}  " ), _output );
 
             Assert.AreEqual( GetDatabase( _copy ), new SqlConnectionStringBuilder( RockSite.Load( Folder ).ConnectionString ).InitialCatalog );
-            Assert.IsFalse( _output.Contains( new SqlConnectionStringBuilder( _copy.ConnectionString ).Password ) );
+            Assert.IsFalse( _output.Contains( _copy.ConnectionString ) );
+
+            // Empty when the tests use a server with Windows sign-in.
+            var password = new SqlConnectionStringBuilder( _copy.ConnectionString ).Password;
+            Assert.IsFalse( password != string.Empty && _output.Contains( password ) );
         }
 
         [TestMethod]
         public void TheRealDatabase_IsRefusedUnderAnyName()
         {
             var otherName = new SqlConnectionStringBuilder( _site.ConnectionString );
-            otherName.DataSource = otherName.DataSource.StartsWith( "127.0.0.1" ) ? otherName.DataSource.Replace( "127.0.0.1", "localhost" ) : otherName.DataSource.Replace( "localhost", "127.0.0.1" );
+            otherName.DataSource = otherName.DataSource.StartsWith( "127.0.0.1" ) ? otherName.DataSource.Replace( "127.0.0.1", "localhost" )
+                : otherName.DataSource.StartsWith( "localhost" ) ? otherName.DataSource.Replace( "localhost", "127.0.0.1" )
+                : otherName.DataSource.ToUpperInvariant();
             Assert.AreNotEqual( new SqlConnectionStringBuilder( _site.ConnectionString ).DataSource, otherName.DataSource );
 
             foreach ( var (database, answer) in new (string, string)[] { (GetDatabase( _site ), null), (GetDatabase( _site ).ToUpperInvariant(), null), (null, otherName.ConnectionString) } )

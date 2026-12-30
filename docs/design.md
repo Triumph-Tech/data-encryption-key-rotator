@@ -54,6 +54,7 @@ Examples from v17:
 | `RegistrationSession.RegistrationData` | JSON: `Registrants[].SignatureData` | Normal or purpose-specific, detected for each value |
 | Saved check-in configurations | JSON: `TemplateId`, `AreaIds[]` | IdKey for `GroupType` |
 | Mobile Check-in `Areas` | Comma-separated list | IdKey for `GroupType` |
+| Mentions in notes | HTML: `data-identifier` of each mention | IdKey for `PersonAlias` |
 
 A profile entry looks like this:
 
@@ -326,7 +327,7 @@ Counts are rows, not individual values.
 **IdKey**
 
 1. Decode with the current key only, because IdKeys never use old keys.
-2. Confirm that the Id exists in the table it refers to. If it doesn't decode or exist, the reason is `BadIdKey`.
+2. Confirm that the Id exists in the table it refers to. If it doesn't decode or exist, the reason is `BadIdKey`. Mentions are the exception: Rock ignores one it can't find, so it is left alone and the rest of the note is still converted.
 3. Encode the Id with the new key, then decode it to confirm it matches.
 
 When a path allows several kinds, the format of the value decides which one is used.

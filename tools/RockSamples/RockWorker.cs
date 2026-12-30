@@ -66,6 +66,8 @@ namespace RockSamples
         private Func<string, string, string> _decryptForPurpose;
         private Func<int, string> _getHash;
         private Func<string, int?> _getId;
+        private Func<string, List<string>> _findMentions;
+        private Func<string, string> _cleanNote;
 
         public string HashidsVersion { get; private set; }
 
@@ -119,6 +121,17 @@ namespace RockSamples
             _getHash = ( Func<int, string> ) Delegate.CreateDelegate( typeof( Func<int, string> ), idHasher, idHasherType.GetMethod( "GetHash", new[] { typeof( int ) } ) );
             _getId = ( Func<string, int?> ) Delegate.CreateDelegate( typeof( Func<string, int?> ), idHasher, idHasherType.GetMethod( "GetId", new[] { typeof( string ) } ) );
 
+            var noteService = rock.GetType( "Rock.Model.NoteService", true );
+
+            _findMentions = Bind<Func<string, List<string>>>( noteService, "GetMentionIdKeysFromContent", typeof( string ) );
+
+            // NoteService.SanitizeNoteText does the same, but only inside a running site.
+            var sanitizer = Activator.CreateInstance( rock.GetType( "Rock.Utility.HtmlSanitization.HtmlAllowListSanitizer", true ), nonPublic: true );
+            var options = noteService.GetField( "NoteTextSanitizeOptions", BindingFlags.Static | BindingFlags.NonPublic ).GetValue( null );
+            var sanitize = sanitizer.GetType().GetMethod( "Sanitize" );
+
+            _cleanNote = note => ( string ) sanitize.Invoke( sanitizer, new[] { note, options } );
+
             if ( FindMethod( encryption, "EncryptStringForPurpose", typeof( string ), typeof( string ) ) != null )
             {
                 _encryptForPurpose = Bind<Func<string, string, string>>( encryption, "EncryptStringForPurpose", typeof( string ), typeof( string ) );
@@ -139,6 +152,16 @@ namespace RockSamples
         public string GetIdKey( int id ) => _getHash( id );
 
         public int? GetId( string idKey ) => _getId( idKey );
+
+        /// <summary>
+        /// Gets the IdKeys of the people a note mentions.
+        /// </summary>
+        public string[] FindMentions( string note ) => _findMentions( note ).ToArray();
+
+        /// <summary>
+        /// Cleans a note the way Rock does before saving it.
+        /// </summary>
+        public string CleanNote( string note ) => _cleanNote( note );
 
         /// <summary>
         /// Encrypts in the v1 format until the stored bytes happen to end in "V2", which takes about 65,000 tries.

@@ -126,7 +126,7 @@ A separate **helper program**, `tools/RockSamples`, loads `Rock.dll` and its dep
    - Ids and their IdKeys
    - values from old keys, and damaged values
    - both encryption formats, from 18.2.0 on
-2. **Have Rock read the tool's output.** The tool converts every sample to a new key, and encrypts 2,000 random values. The helper then gives Rock only the new key and confirms that it reads each one correctly. The result is saved in `rock-reads-tool.json`.
+2. **Have Rock read the tool's output.** The tool converts every sample to a new key, and encrypts 2,000 random values. The helper then gives Rock only the new key and confirms that it reads each one correctly. It also converts 1,000 made-up notes, and confirms that Rock finds the same people mentioned and that nothing else in them changed. The result is saved in `rock-reads-tool.json`.
 
    ```powershell
    dotnet run --project tools/RockSamples -- check C:\path\to\RockWeb\Bin test-data\v21\21.7.0
@@ -180,7 +180,7 @@ The [v17](../test-data/v17/README.md) and [v19](../test-data/v19/README.md) test
 - [ ] The table under "Validated releases" has a new row, including where the backup is kept.
 - [ ] The supported versions in the [README](../README.md) match the profiles.
 - [ ] Any choice that affects other versions is in [decisions](decisions.md).
-- [ ] A new version of the tool is built.
+- [ ] A new version is released. See [Releasing](../README.md#releasing).
 
 The site still needs its own full scan, dry run and rehearsal from the [runbook](runbook.md). Validation shows that the tool works with that Rock release. It doesn't show what plugins or custom work have stored on that site.
 

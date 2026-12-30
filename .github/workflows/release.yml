@@ -1,0 +1,46 @@
+# Publishes a release when a version tag such as v1.2.0 is pushed.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    # The tool and its tests need Windows.
+    runs-on: windows-2022
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Test, build and package
+        env:
+          # Windows runners can't start the Linux SQL Server container, but they have LocalDB.
+          KEY_ROTATOR_TEST_SQL: Server=(localdb)\MSSQLLocalDB;Integrated Security=true
+        run: ./tools/build-release.ps1 -Version $env:TAG.Substring( 1 )
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          $zip = (Get-Item artifacts/*.zip).FullName
+          gh release view $env:TAG *> $null
+          if ($LASTEXITCODE) {
+            gh release create $env:TAG $zip --verify-tag --title $env:TAG --notes-file artifacts/release-notes.md
+          } else {
+            gh release upload $env:TAG $zip --clobber
+            if ($LASTEXITCODE) { exit 1 }
+            gh release edit $env:TAG --notes-file artifacts/release-notes.md
+          }
+          exit $LASTEXITCODE

@@ -54,7 +54,11 @@ namespace DataEncryptionKeyRotator
     database. Use it as --rock to try every other command safely.
 
     --database  The copy's name, if it is on the same server with the same login.
-                Leave it out to paste a whole connection string instead";
+                Leave it out to paste a whole connection string instead
+
+  --version
+
+    Shows the version of this tool.";
 
         private static int Main( string[] args )
         {
@@ -90,6 +94,10 @@ namespace DataEncryptionKeyRotator
                     case "create-rehearsal":
                         var rehearsal = new Arguments( args, "--rock", "--folder", "--database" );
                         return new CreateRehearsalCommand( Console.In, Console.Out, ReadSecret ).Run( rehearsal.GetRequired( "--rock" ), rehearsal.GetRequired( "--folder" ), rehearsal.Get( "--database" ) );
+
+                    case "--version":
+                        Console.WriteLine( typeof( Program ).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>().InformationalVersion );
+                        return 0;
 
                     default:
                         Console.Error.WriteLine( Usage );

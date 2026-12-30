@@ -30,6 +30,8 @@ namespace DataEncryptionKeyRotator.Tests
 
         private static readonly Shape _either = Shape.Whole( Encrypted.Normal, Encrypted.ForPurpose( Purpose ) );
 
+        private static readonly Shape _mentions = Shape.Mentions( new IdKeyKind( "PersonAlias", canBeDead: true ) );
+
         private static readonly Shape _groupTypes = Shape.CommaList( new IdKeyKind( "GroupType" ) );
 
         [TestMethod]
@@ -64,6 +66,28 @@ namespace DataEncryptionKeyRotator.Tests
         public void ValueThatTwoKeysCanRead_IsAmbiguous()
         {
             Assert.AreEqual( ProblemReason.Ambiguous, Convert( ReadableByBothKeys, _normal ).Problem );
+        }
+
+        [TestMethod]
+        [DataRow( "<span class=\"mention\" data-identifier=\"{0}\">@Ted Decker</span>" )]
+        [DataRow( "\r\n Hi <span data-identifier='{0}' class='mention'>@A</span>\n\n<div><SPAN CLASS=Mention title=\"a > b\" DATA-IDENTIFIER = {0} >@B</SPAN></div> 😀&nbsp;<br> " )]
+        [DataRow( "1 < 2 <span class=\"mention\" data-identifier=\"{0}\" data-identifier=\"second\">@A</span><span class=\"mention\" data-identifier=\"deleted\">@B</span>" )]
+        public void Mention_ChangesOnlyTheIdKey( string note )
+        {
+            Assert.AreEqual( string.Format( note, _new.GetIdKey( 14 ) ), ConvertOne( string.Format( note, _current.GetIdKey( 14 ) ), _mentions ) );
+        }
+
+        [TestMethod]
+        [DataRow( "Hi {0}" )]
+        [DataRow( "<span class=\"mention\">{0}</span>" )]
+        [DataRow( "<span class=\"mention other\" data-identifier=\"{0}\">@A</span>" )]
+        [DataRow( "<div class=\"mention\" data-identifier=\"{0}\">@A</div>" )]
+        [DataRow( "&lt;span class=\"mention\" data-identifier=\"{0}\"&gt;" )]
+        [DataRow( "<span class=\"mention\" data-identifier=\"{0}x\">@A</span>" )]
+        [DataRow( "<span class=\"mention\" data-identifier=\"\">@A</span>" )]
+        public void TextThatRockDoesNotReadAsAMention_IsLeftAlone( string note )
+        {
+            Assert.AreEqual( RowOutcome.PlainText, Convert( string.Format( note, _current.GetIdKey( 14 ) ), _mentions ).Outcome );
         }
 
         [TestMethod]
@@ -260,7 +284,7 @@ namespace DataEncryptionKeyRotator.Tests
         {
             var ids = new[] { 14, 15 };
 
-            return RowConverter.Convert( text, shape, maximumLength, new ConversionContext( new[] { _current, _old }, _new, ( table, id ) => table == "GroupType" && ids.Contains( id ) ) );
+            return RowConverter.Convert( text, shape, maximumLength, new ConversionContext( new[] { _current, _old }, _new, ( table, id ) => ( table == "GroupType" || table == "PersonAlias" ) && ids.Contains( id ) ) );
         }
     }
 }

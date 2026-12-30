@@ -22,6 +22,16 @@ Each new release, including dot releases, must be validated before it is support
 - You need a full database backup that has been tested.
 - Some links, kiosks and integrations will need attention afterward. See "What will still break" in the [runbook](docs/runbook.md).
 
+## Known gaps
+
+The tool doesn't convert these. Rock keeps working, but expect these small changes afterward:
+
+- **Old AI chats** may not find people, groups or other records they mentioned earlier. Start a new chat instead.
+- **Some saved list filters** go back to their defaults, such as those in Group Placement and Connections Hub.
+- **The File Asset Manager** forgets which folders were open.
+- **Plugins** may save encrypted values or IdKeys in their own way. The tool finds most encrypted values and asks about them, but it can't find IdKeys.
+- **IdKeys saved by hand**, such as in Lava, page content or workflow attributes, aren't found.
+
 ## Building
 
 You need the .NET SDK, and Docker for the tests that use SQL Server. Testcontainers starts and removes the SQL Server container, and those tests are skipped if Docker isn't running. Run these from the root of the repository:
@@ -40,12 +50,31 @@ Two more tests compare the scan and conversion with the [v17](test-data/v17/READ
 $env:KEY_ROTATOR_TEST_ROCK = 'C:\path\to\RockWeb'; dotnet test
 ```
 
+To use another SQL Server in place of Docker, set `KEY_ROTATOR_TEST_SQL` to its connection string. The login must be able to create databases and logins.
+
 | Folder | Contents |
 |-|-|
 | `src` | The tool |
 | `tools/RockSamples` | The helper that compares the tool with a real Rock release. It is never shipped |
+| `tools/build-release.ps1` | Builds, tests and packages a release |
 | `tests` | Automated tests. They don't need Rock |
 | `test-data` | Samples made by Rock, and details of the test database |
+
+## Releasing
+
+Versions are `v1.Y.Z`. `Y` goes up when a Rock version is added, and `Z` goes up for fixes.
+
+1. Add a section for the new version at the top of [CHANGELOG.md](CHANGELOG.md), with every supported Rock version. A test fails if that list is wrong.
+2. Try it on your computer. This publishes nothing:
+
+   ```powershell
+   ./tools/build-release.ps1 -Version 1.0.0
+   ```
+3. Merge to `main`, then tag that commit with the version, such as `v1.0.0`, and push the tag.
+
+GitHub then runs the tests, builds the tool, and attaches it as a ZIP to the release for that tag. It creates the release if there isn't one. The release notes always come from `CHANGELOG.md`, and replace any that were typed on GitHub.
+
+`DataEncryptionKeyRotator.exe --version` shows which version you have. A build that isn't a release shows `0.0.0-dev`.
 
 ## Documentation
 

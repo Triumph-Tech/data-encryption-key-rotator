@@ -142,6 +142,8 @@ Other releases are added when a site needs them. The source review already cover
 
 The tests start SQL Server in a Docker container instead of using LocalDB. Rock's own tests already work this way, so Rock developers have what they need.
 
+Since 2026-12-29 the tests can also use a named server. GitHub's Windows machines can't run the Linux container, so releases are tested with LocalDB.
+
 ### 24. Rock 17.13.0 is supported
 
 **Date:** 2026-12-23
@@ -177,3 +179,17 @@ A site on 19.11.0 needs the tool. The source review covered every 18.x and 19.x 
 **Date:** 2026-12-29
 
 Two blocks added in 18.x and 19.x save IdKeys as a filter for a list. With an old IdKey, the list would look empty. These are converted. Other saved filters only go back to their defaults, so decision 12 still applies to them.
+
+### 30. Mentions are converted in notes, but not in connection activities
+
+**Date:** 2026-12-29
+
+Someone already mentioned in a note could otherwise be notified again. A mention is easy to find exactly, and only its IdKey changes. The supported releases refuse to save HTML in a connection activity, so its mentions are never read again.
+
+AI chat history isn't converted. Its summaries are free text, so the tool would have to guess which words are IdKeys. See decision 6.
+
+### 31. Releases come from version tags
+
+**Date:** 2026-12-29
+
+Pushing a tag such as `v1.2.0` publishes a release. The middle number goes up when a Rock version is added, and the last for fixes. Release notes come from `CHANGELOG.md`, and a test keeps its list of Rock versions the same as the tool's.

@@ -40,11 +40,19 @@ namespace DataEncryptionKeyRotator.Conversion
             Problem = problem;
         }
 
+        /// <summary>
+        /// The new value, or <c>null</c> if there was a problem or the value is left alone.
+        /// </summary>
         public string Value { get; }
 
         public bool IsDoubleEncrypted { get; }
 
         public ProblemReason? Problem { get; }
+
+        /// <summary>
+        /// The value stays as it is, and that isn't a problem.
+        /// </summary>
+        public static ValueResult LeftAlone { get; } = new ValueResult( null, false, null );
 
         public static ValueResult Converted( string value, bool isDoubleEncrypted = false ) => new ValueResult( value, isDoubleEncrypted, null );
 
@@ -199,9 +207,13 @@ namespace DataEncryptionKeyRotator.Conversion
     {
         private readonly string _table;
 
-        public IdKeyKind( string table )
+        private readonly bool _canBeDead;
+
+        /// <param name="canBeDead">Whether Rock ignores an IdKey here that it can't find a row for, so leaving one alone changes nothing.</param>
+        public IdKeyKind( string table, bool canBeDead = false )
         {
             _table = table;
+            _canBeDead = canBeDead;
         }
 
         public override bool Matches( string value ) => true;
@@ -211,7 +223,7 @@ namespace DataEncryptionKeyRotator.Conversion
             // Rock never uses the old keys for IdKeys.
             if ( !context.OldKeys[0].TryGetId( value, out var id ) || !context.IdExists( _table, id ) )
             {
-                return ProblemReason.BadIdKey;
+                return _canBeDead ? ValueResult.LeftAlone : ProblemReason.BadIdKey;
             }
 
             var converted = context.NewKey.GetIdKey( id );

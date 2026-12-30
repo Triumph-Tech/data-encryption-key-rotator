@@ -6,6 +6,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 
+using DataEncryptionKeyRotator.Conversion;
 using DataEncryptionKeyRotator.Crypto;
 
 using Newtonsoft.Json;
@@ -27,6 +28,10 @@ namespace RockSamples
         private const string MatrixPurpose = "Rock.Field.Types.MatrixFieldType.AttributeMatrixKey";
 
         private const int RandomCheckCount = 2000;
+
+        private const int NoteCheckCount = 1000;
+
+        private const int HighestMentionId = 50;
 
         // Only ASCII in the file, so characters such as a byte order mark stay visible.
         private static readonly JsonSerializerSettings _json = new JsonSerializerSettings
@@ -237,6 +242,7 @@ namespace RockSamples
             var normalCount = 0;
             var purposeCount = 0;
             var idKeyCount = 0;
+            var mentionCount = 0;
 
             // Rock gets only the new key, as it will after a real rotation.
             using ( var site = new RockSite( binPath, newKeyText ) )
@@ -306,9 +312,31 @@ namespace RockSamples
                         failures.Add( $"IdKey: {id}" );
                     }
                 }
+
+                var currentKey = new RockKey( file.Keys[0].Key );
+
+                for ( var i = 0; i < NoteCheckCount; i++ )
+                {
+                    var note = CreateRandomNote( random, currentKey );
+
+                    // Rock didn't clean notes in earlier releases, so check both ways.
+                    if ( i % 2 == 0 )
+                    {
+                        note = site.Rock.CleanNote( note );
+                    }
+
+                    var found = CheckNote( site.Rock, note, currentKey, newKey );
+
+                    mentionCount += found ?? 0;
+
+                    if ( found == null )
+                    {
+                        failures.Add( $"note: {note}" );
+                    }
+                }
             }
 
-            Console.WriteLine( $"Rock {version} read {normalCount} normal values, {purposeCount} purpose-specific values and {idKeyCount} IdKeys from the tool. Failures: {failures.Count}" );
+            Console.WriteLine( $"Rock {version} read {normalCount} normal values, {purposeCount} purpose-specific values, {idKeyCount} IdKeys and {mentionCount} mentions from the tool. Failures: {failures.Count}" );
             failures.Take( 20 ).ToList().ForEach( Console.WriteLine );
 
             if ( failures.Count > 0 )
@@ -325,9 +353,55 @@ namespace RockSamples
                 NormalValues = normalCount,
                 PurposeValues = purposeCount,
                 IdKeys = idKeyCount,
+                Mentions = mentionCount,
                 Failures = failures.Count
             }, _json ) );
             return 0;
+        }
+
+        /// <summary>
+        /// Converts a note, and confirms that Rock finds the same people in it and that nothing but their IdKeys changed.
+        /// </summary>
+        /// <returns>How many mentions Rock found, or <c>null</c> if something is wrong.</returns>
+        private static int? CheckNote( RockWorker rock, string note, RockKey oldKey, RockKey newKey )
+        {
+            var result = RowConverter.Convert( note, Shape.Mentions( new IdKeyKind( "PersonAlias" ) ), null, new ConversionContext( new[] { oldKey }, newKey, ( table, id ) => true ) );
+            var mentions = rock.FindMentions( note );
+
+            if ( result.Outcome == RowOutcome.PlainText )
+            {
+                return mentions.Length == 0 ? 0 : ( int? ) null;
+            }
+
+            var ids = mentions.Select( m => oldKey.TryGetId( m, out var id ) ? id : -1 ).ToList();
+            var changedBack = result.NewText ?? string.Empty;
+
+            for ( var id = 1; id <= HighestMentionId; id++ )
+            {
+                changedBack = changedBack.Replace( newKey.GetIdKey( id ), oldKey.GetIdKey( id ) );
+            }
+
+            return changedBack == note && result.NewText != note && rock.FindMentions( result.NewText ).Select( rock.GetId ).SequenceEqual( ids.Cast<int?>() ) ? mentions.Length : ( int? ) null;
+        }
+
+        private static string CreateRandomNote( Random random, RockKey key )
+        {
+            var note = new StringBuilder();
+
+            for ( var parts = random.Next( 1, 8 ); parts > 0; parts-- )
+            {
+                var idKey = key.GetIdKey( random.Next( 1, HighestMentionId + 1 ) );
+                var mentions = new[]
+                {
+                    $"<span class=\"mention\" data-identifier=\"{idKey}\">@Zo\u00eb &amp; Ted</span>",
+                    $"<span data-identifier='{idKey}' contenteditable=\"false\" class='mention'>@Ted</span>",
+                    $"<div><span class=\"mention\" data-identifier=\"{idKey}\">@Ted</span><br></div>"
+                };
+
+                note.Append( random.Next( 2 ) == 0 ? mentions[random.Next( mentions.Length )] : CreateRandomText( random ) );
+            }
+
+            return note.ToString();
         }
 
         private static string CreateRandomText( Random random )

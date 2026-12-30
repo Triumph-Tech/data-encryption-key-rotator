@@ -92,12 +92,12 @@ namespace DataEncryptionKeyRotator.Tests
         [TestMethod]
         public void DataThatCannotBeConverted_IsReportedWithoutQuestions()
         {
-            _site.Execute( "CREATE TABLE [NoKey] ( [Secret] NVARCHAR(MAX) ); CREATE TABLE [Note] ( [Id] INT PRIMARY KEY, [Body] NVARCHAR(MAX) )" );
-            _site.Execute( "INSERT INTO [NoKey] VALUES ( @0 ); INSERT INTO [Note] VALUES ( 1, 'token=' + @0 + ';' ), ( 2, 'Part EAAAA-1' )", TestSite.Encrypt( "secret" ) );
+            _site.Execute( "CREATE TABLE [NoKey] ( [Secret] NVARCHAR(MAX) ); CREATE TABLE [PluginNote] ( [Id] INT PRIMARY KEY, [Body] NVARCHAR(MAX) )" );
+            _site.Execute( "INSERT INTO [NoKey] VALUES ( @0 ); INSERT INTO [PluginNote] VALUES ( 1, 'token=' + @0 + ';' ), ( 2, 'Part EAAAA-1' )", TestSite.Encrypt( "secret" ) );
 
             var runFile = Scan( "run.json" );
 
-            CollectionAssert.AreEquivalent( new[] { "NoKey.Secret", "Note.Body" }, runFile.ManualWork.Select( m => m.Name ).ToArray() );
+            CollectionAssert.AreEquivalent( new[] { "NoKey.Secret", "PluginNote.Body" }, runFile.ManualWork.Select( m => m.Name ).ToArray() );
             Assert.IsTrue( runFile.ManualWork.All( m => m.Count == 1 ) );
             Assert.IsTrue( runFile.Locations.All( l => l.Unknown == null ) );
         }
