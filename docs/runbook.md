@@ -9,6 +9,7 @@ If the tool stops partway, see "If it stops partway" in the [design](design.md).
 ## Confirm for each site
 
 - [ ] Whether the site has web farm servers or a separate job service.
+- [ ] How the site is deployed, and whether a deployment replaces `web.config`. If it does, change that first, or it will put the old key back after the rotation.
 - [ ] Which plugins are installed, and whether any encrypt data.
 - [ ] Whether history is enabled on any encrypted attributes.
 - [ ] Whether the database login can create tables, and see other sessions.
@@ -17,7 +18,7 @@ If the tool stops partway, see "If it stops partway" in the [design](design.md).
 
 ## Step 1: Take Rock offline and back it up
 
-1. Stop IIS on every web server, and any separate Rock job service. Make sure they won't start again on their own, such as after a restart.
+1. Stop IIS on every web server, and any separate Rock job service. Make sure they won't start again on their own, such as after a restart. Pause automatic deployments too.
 2. Close everything else that uses the database, including SQL Server Management Studio, reports and integrations that connect to it directly.
 3. Take a full database backup, and copy `web.config` to a secure place outside the website. This is the backup to restore if anything goes wrong, so **keep it until after sign-off**.
 
@@ -109,10 +110,28 @@ If a check fails and can't be fixed quickly, roll back.
 2. Set up the remaining kiosks and update IdKey integrations.
 3. Make a secure backup of the new `web.config`. The encrypted data can't be read without its key, and database backups don't include it.
 4. Store the old key offline, because older backups need it. Keep it out of `web.config`.
-5. Rotate `machineKey` and the database login again if the site was public with the old `DataEncryptionKey` after they were last rotated.
-6. Remove any temporary endpoint blocks once everything is confirmed.
-7. Securely delete the rehearsal folder, everything in `D:\rehearsal` and the copied database, because they contain real keys and data.
-8. Run `cleanup` and securely delete the key file, and the copy of the old `web.config` beside it on each server, after sign-off. `cleanup` works only after every location is converted, and it doesn't delete those files.
+5. Turn deployments back on. After the first one, run `status` on each server, and check that `web.config` still has the new key.
+6. Rotate `machineKey` and the database login again if the site was public with the old `DataEncryptionKey` after they were last rotated.
+7. Remove any temporary endpoint blocks once everything is confirmed.
+8. Securely delete the rehearsal folder, everything in `D:\rehearsal` and the copied database, because they contain real keys and data.
+9. Run `cleanup` and securely delete the key file, and the copy of the old `web.config` beside it on each server, after sign-off. `cleanup` works only after every location is converted, and it doesn't delete those files.
+
+## If the old key comes back
+
+A deployment, or a restored copy of `web.config`, can put the old key back after the rotation. Rock then can't read the converted data. If telemetry (observability) is on, newer Rock releases may not start at all, with this error:
+
+> Metadata entry key not valid. Keys can only contain lowercase alphanumeric characters, underscores, hyphens and dots.
+
+**Don't restore the database or run the rotation again.** The data is fine, and only `web.config` is wrong.
+
+1. Stop IIS on every web server, so that Rock doesn't save anything with the old key.
+2. Run `update-config` on each affected server, with the key file from the real run. It changes nothing if the key file is the wrong one.
+3. Run `status` on each server. It should say that `web.config` has the new key. Then start IIS.
+4. Stop the deployment from replacing `web.config` again.
+
+`update-config` and `status` can't check the key after `cleanup`. If you have already run it, copy the key from your secure backup of the new `web.config`. The `web.config` backup beside the key file has the **old** key, so don't use that one.
+
+If Rock ran for a while with the old key, anything it encrypted in that time can't be read with the new key. Find out what was saved before deleting the old key.
 
 ## Rolling back
 
