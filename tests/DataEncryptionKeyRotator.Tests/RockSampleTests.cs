@@ -26,10 +26,15 @@ namespace DataEncryptionKeyRotator.Tests
             .GetFiles( _folder, "encryption.json", SearchOption.AllDirectories )
             .Select( path => new object[] { path.Substring( _folder.Length + 1 ) } );
 
+        /// <summary>
+        /// Rock 19.1.8 doesn't have purpose-specific encryption. It arrived in 19.7.0.
+        /// </summary>
+        public static IEnumerable<object[]> ReleasesWithPurpose => Releases.Where( r => ( string ) r[0] != @"v19\19.1.8\encryption.json" );
+
         [TestMethod]
         public void SampleFiles_IncludeEverySupportedRelease()
         {
-            CollectionAssert.AreEquivalent( new[] { @"v17\17.13.0\encryption.json", @"v17\17.14.1\encryption.json", @"v19\19.11.0\encryption.json" }, Releases.Select( r => r[0] ).ToArray() );
+            CollectionAssert.AreEquivalent( new[] { @"v17\17.13.0\encryption.json", @"v17\17.14.1\encryption.json", @"v19\19.1.8\encryption.json", @"v19\19.11.0\encryption.json" }, Releases.Select( r => r[0] ).ToArray() );
         }
 
         [TestMethod]
@@ -73,7 +78,7 @@ namespace DataEncryptionKeyRotator.Tests
         }
 
         [TestMethod]
-        [DynamicData( nameof( Releases ) )]
+        [DynamicData( nameof( ReleasesWithPurpose ) )]
         public void Purpose_ReadsWhatRockWrote( string release )
         {
             ForEach( release, k => k.ForPurpose, ( key, sample ) =>
@@ -85,7 +90,7 @@ namespace DataEncryptionKeyRotator.Tests
         }
 
         [TestMethod]
-        [DynamicData( nameof( Releases ) )]
+        [DynamicData( nameof( ReleasesWithPurpose ) )]
         public void Purpose_WritesExactlyWhatRockWrote( string release )
         {
             ForEach( release, k => k.ForPurpose, ( key, sample ) =>
@@ -97,7 +102,7 @@ namespace DataEncryptionKeyRotator.Tests
         }
 
         [TestMethod]
-        [DynamicData( nameof( Releases ) )]
+        [DynamicData( nameof( ReleasesWithPurpose ) )]
         public void Purpose_RejectsAnotherKeyOrPurpose( string release )
         {
             var otherKey = new RockKey( "another made-up key" );

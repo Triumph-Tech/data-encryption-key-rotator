@@ -1,5 +1,5 @@
-# Writes manifest.json from the files 01-add-data.ps1 saved with -OutFile. -Added takes the files for the steps "add" and "mentions".
-param( [Parameter( Mandatory )][string[]]$Added, [Parameter( Mandatory )][string]$SideEffects )
+# Writes a release's manifest.json from the files 01-add-data.ps1 saved with -OutFile. -Added takes the files for the steps "add" and "mentions".
+param( [Parameter( Mandatory )][ValidateSet( '19.1.8', '19.11.0' )][string]$Release, [Parameter( Mandatory )][string[]]$Added, [Parameter( Mandatory )][string]$SideEffects )
 $ErrorActionPreference = 'Stop'
 $found = @( $Added | ForEach-Object { Get-Content $_ -Raw | ConvertFrom-Json } )
 $rows = @{}; $found | ForEach-Object { $rows["$( $_.table )|$( $_.column )|$( $_.rowId )"] = 1 }
@@ -25,13 +25,13 @@ $items = foreach ( $group in $found | Group-Object { if ( $_.format -eq 'idKey' 
         $item.expectedSha256 = [Convert]::ToHexString( [Security.Cryptography.SHA256]::HashData( $bytes ) ).ToLowerInvariant()
         if ( $first.text.Length -le 300 ) { $item.expectedText = $first.text }
     }
-    $item.action = 'convert'; $item.method = 'rock'; $item.how = $first.how
+    $item.action = if ( $first.format -eq 'plain' ) { 'leaveAlone' } else { 'convert' }; $item.method = 'rock'; $item.how = $first.how
     $item
 }
 $out = [ordered]@{
     description = 'Expected results for the Rock v19 test database: the v17 items, plus these. An item here replaces every v17 item for the same row. All values are made up.'
-    database = 'Rock-v19-rotation'; rockVersion = '19.11.0'
+    database = if ( $Release -eq '19.11.0' ) { 'Rock-v19-rotation' } else { "Rock-v$Release-rotation" }; rockVersion = $Release
     items = @( $items | Sort-Object { $_.table }, { $_.column }, { $_.rowId }, { $_.name } )
 }
-$out | ConvertTo-Json -Depth 10 | Set-Content ( Join-Path $PSScriptRoot '..\manifest.json' ) -Encoding utf8
+$out | ConvertTo-Json -Depth 10 | Set-Content ( Join-Path $PSScriptRoot "..\$Release\manifest.json" ) -Encoding utf8
 "Items: $( $out.items.Count )"

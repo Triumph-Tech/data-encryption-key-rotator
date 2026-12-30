@@ -24,7 +24,7 @@ namespace DataEncryptionKeyRotator.Tests
     /// Compares the scan and conversion of a test database in <c>test-data</c> with its manifest. Only reads.
     /// </summary>
     /// <remarks>
-    /// Runs only when <c>KEY_ROTATOR_TEST_ROCK</c> is the website folder that uses the v17 or v19 database.
+    /// Runs only when <c>KEY_ROTATOR_TEST_ROCK</c> is the website folder that uses one of those databases.
     /// </remarks>
     [TestClass]
     [TestCategory( "RockDatabase" )]
@@ -143,8 +143,8 @@ namespace DataEncryptionKeyRotator.Tests
                 }
             }
 
-            // v17 has 143 to convert, 19 problems and 6 rows of plain text. v19 replaces 3 of those and adds 36.
-            Assert.AreEqual( IsV19 ? 201 : 168, checkedCount );
+            // v17 has 143 to convert, 19 problems and 6 rows of plain text. 19.1.8 replaces 2 of those and adds 30. 19.11.0 replaces 3 and adds 36.
+            Assert.AreEqual( Release == "19.1.8" ? 196 : Release == "19.11.0" ? 201 : 168, checkedCount );
         }
 
         private static ProblemReason GetExpectedProblem( JToken item )
@@ -205,21 +205,21 @@ namespace DataEncryptionKeyRotator.Tests
             }
         }
 
-        private static bool IsV19 => RockSite.Load( _folder ).Version.StartsWith( "19." );
+        private static string Release => RockSite.Load( _folder ).Version;
 
         /// <remarks>
-        /// The v19 database is an upgraded copy of the v17 one. A v19 item replaces every v17 item for the same row.
+        /// Each v19 database is an upgraded copy of the v17 one. A v19 item replaces every v17 item for the same row.
         /// </remarks>
         private static IReadOnlyList<JToken> LoadManifest()
         {
             var v17 = LoadItems( "v17" );
 
-            if ( !IsV19 )
+            if ( !Release.StartsWith( "19." ) )
             {
                 return v17;
             }
 
-            var v19 = LoadItems( "v19" );
+            var v19 = LoadItems( Path.Combine( "v19", Release ) );
             var replaced = new HashSet<string>( v19.Select( GetRowName ) );
 
             return v17.Where( i => !replaced.Contains( GetRowName( i ) ) ).Concat( v19 ).ToList();
