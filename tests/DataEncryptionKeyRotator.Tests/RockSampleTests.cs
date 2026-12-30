@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 
 using DataEncryptionKeyRotator.Crypto;
+using DataEncryptionKeyRotator.Profiles;
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -26,10 +27,15 @@ namespace DataEncryptionKeyRotator.Tests
             .GetFiles( _folder, "encryption.json", SearchOption.AllDirectories )
             .Select( path => new object[] { path.Substring( _folder.Length + 1 ) } );
 
+        /// <summary>
+        /// Purpose-specific encryption arrived in 19.7.0, and in 17.11.0 for Rock 17.
+        /// </summary>
+        public static IEnumerable<object[]> ReleasesWithPurpose => Releases.Where( r => !new[] { "19.1.8", "19.2.0", "19.3.4", "19.4.4", "19.5.0", "19.6.0" }.Contains( Path.GetFileName( Path.GetDirectoryName( ( string ) r[0] ) ) ) );
+
         [TestMethod]
         public void SampleFiles_IncludeEverySupportedRelease()
         {
-            CollectionAssert.AreEquivalent( new[] { @"v17\17.13.0\encryption.json", @"v17\17.14.1\encryption.json", @"v19\19.11.0\encryption.json" }, Releases.Select( r => r[0] ).ToArray() );
+            CollectionAssert.AreEquivalent( Profile.SupportedReleases.Select( r => $@"v{r.Split( '.' )[0]}\{r}\encryption.json" ).ToArray(), Releases.Select( r => r[0] ).ToArray() );
         }
 
         [TestMethod]
@@ -73,7 +79,7 @@ namespace DataEncryptionKeyRotator.Tests
         }
 
         [TestMethod]
-        [DynamicData( nameof( Releases ) )]
+        [DynamicData( nameof( ReleasesWithPurpose ) )]
         public void Purpose_ReadsWhatRockWrote( string release )
         {
             ForEach( release, k => k.ForPurpose, ( key, sample ) =>
@@ -85,7 +91,7 @@ namespace DataEncryptionKeyRotator.Tests
         }
 
         [TestMethod]
-        [DynamicData( nameof( Releases ) )]
+        [DynamicData( nameof( ReleasesWithPurpose ) )]
         public void Purpose_WritesExactlyWhatRockWrote( string release )
         {
             ForEach( release, k => k.ForPurpose, ( key, sample ) =>
@@ -97,7 +103,7 @@ namespace DataEncryptionKeyRotator.Tests
         }
 
         [TestMethod]
-        [DynamicData( nameof( Releases ) )]
+        [DynamicData( nameof( ReleasesWithPurpose ) )]
         public void Purpose_RejectsAnotherKeyOrPurpose( string release )
         {
             var otherKey = new RockKey( "another made-up key" );

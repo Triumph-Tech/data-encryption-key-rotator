@@ -33,7 +33,7 @@ $out = New-Object Collections.Generic.List[object]
 foreach ( $i in $in ) {
     $r = switch ( $i.op ) {
         'encrypt' { if ( $i.purpose ) { $encP.Invoke( $null, @( [string]$i.text, [string]$i.purpose ) ) } else { $encN.Invoke( $null, @( [string]$i.text ) ) } }
-        'decrypt' { if ( $i.purpose ) { $decP.Invoke( $null, @( [string]$i.text, [string]$i.purpose ) ) } else { $decN.Invoke( $null, @( [string]$i.text ) ) } }
+        'decrypt' { if ( $i.purpose ) { if ( $decP ) { $decP.Invoke( $null, @( [string]$i.text, [string]$i.purpose ) ) } } else { $decN.Invoke( $null, @( [string]$i.text ) ) } }
         'id' { $hash.GetId( [string]$i.text ) }
         'idKey' { $hash.GetHash( [int]$i.text ) }
     }

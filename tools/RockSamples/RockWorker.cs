@@ -125,12 +125,19 @@ namespace RockSamples
 
             _findMentions = Bind<Func<string, List<string>>>( noteService, "GetMentionIdKeysFromContent", typeof( string ) );
 
-            // NoteService.SanitizeNoteText does the same, but only inside a running site.
-            var sanitizer = Activator.CreateInstance( rock.GetType( "Rock.Utility.HtmlSanitization.HtmlAllowListSanitizer", true ), nonPublic: true );
-            var options = noteService.GetField( "NoteTextSanitizeOptions", BindingFlags.Static | BindingFlags.NonPublic ).GetValue( null );
-            var sanitize = sanitizer.GetType().GetMethod( "Sanitize" );
+            // NoteService.SanitizeNoteText does the same, but only inside a running site. Releases without it save notes as they are.
+            var sanitizerType = rock.GetType( "Rock.Utility.HtmlSanitization.HtmlAllowListSanitizer" );
 
-            _cleanNote = note => ( string ) sanitize.Invoke( sanitizer, new[] { note, options } );
+            _cleanNote = note => note;
+
+            if ( sanitizerType != null )
+            {
+                var sanitizer = Activator.CreateInstance( sanitizerType, nonPublic: true );
+                var options = noteService.GetField( "NoteTextSanitizeOptions", BindingFlags.Static | BindingFlags.NonPublic ).GetValue( null );
+                var sanitize = sanitizerType.GetMethod( "Sanitize" );
+
+                _cleanNote = note => ( string ) sanitize.Invoke( sanitizer, new[] { note, options } );
+            }
 
             if ( FindMethod( encryption, "EncryptStringForPurpose", typeof( string ), typeof( string ) ) != null )
             {

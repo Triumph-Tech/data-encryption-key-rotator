@@ -20,6 +20,16 @@ Follow these steps when a site needs the tool and its Rock release isn't support
 
 | Release | Compared with | Date | Rock commit | Test database backup | Notes |
 |-|-|-|-|-|-|
+| 19.10.0 | 19.9.0 | 2026-12-30 | `d0865e7dad` | None needed | No new locations. Rock encrypts more settings at startup. Its encryption code is the same as 19.11.0 |
+| 19.9.0 | 19.8.1 | 2026-12-30 | `38d6ade699` | None needed | No new locations. Rock encrypts some existing plain-text settings at startup |
+| 19.8.1 | 19.11.0 | 2026-12-30 | `85705ceb0b` | None needed | Stores more than 19.7.0: purpose-specific signatures and matrix keys, and more encrypted settings. All of it is in the 19.11.0 validation |
+| 19.7.0 | 19.6.0 | 2026-12-30 | `e6d10b283d` | None needed | No new locations. Purpose-specific encryption was added, but only for values that aren't saved |
+| 19.6.0 | 19.5.0 | 2026-12-30 | `a69e442c13` | None needed | No changes to encryption or saved values |
+| 19.5.0 | 19.4.4 | 2026-12-30 | `527fb66137` | None needed | No changes to encryption or saved values |
+| 19.4.4 | 19.3.4 | 2026-12-30 | `0b7c691501` | None needed | No new encrypted values. The Connected Services settings are plain text |
+| 19.3.4 | 19.2.0 | 2026-12-30 | `615fe5c8cf` | None needed | No new locations. Rock encrypts the sign-in tokens it gives to other apps, which aren't saved |
+| 19.2.0 | 19.1.8 | 2026-12-30 | `b4aee4df15` | None needed | No changes to encryption or saved values |
+| 19.1.8 | 19.11.0 | 2026-12-30 | `7f48bfbe3f` | In SQL Server's backup folder on the developer PC | Run on a 19.1.8 test database, and Rock read the results. Nothing is saved that 19.11.0 doesn't also save. A person approved the list of saved IdKeys on 2026-12-30 |
 | 19.11.0 | 17.14.1 | 2026-12-29 | `44ec44c645` | In SQL Server's backup folder on the developer PC | Run on the v19 test database, and Rock read the results. A person approved the list of saved IdKeys on 2026-12-30 |
 | 17.14.1 | First release | 2026-12-23 | `54123e3320` | In SQL Server's backup folder on the developer PC | Run on the v17 test database, and Rock read the results |
 | 17.13.0 | 17.14.1 | 2026-12-23 | `a10b708a74` | None needed | No new locations. Rock 17.13.0 leaves more settings as plain text |
@@ -134,7 +144,7 @@ A separate **helper program**, `tools/RockSamples`, loads `Rock.dll` and its dep
 
    This is needed once per release, because the unit tests cover later changes to the tool.
 
-3. **Add the release** to the `SampleFiles_IncludeEverySupportedRelease` test, then run all the tests. They find the new file on their own.
+3. **Run all the tests.** They find the new file on their own, and fail if a supported release has no sample file.
 
 **Unit tests use only the sample files**, so they never need Rock's source, compiled files or a database. They check both directions:
 
@@ -153,7 +163,7 @@ MSBuild.exe Rock\Rock.csproj /t:Restore /p:RestorePackagesConfig=true $solution
 MSBuild.exe Rock\Rock.csproj /t:Build /p:Configuration=Debug $solution
 ```
 
-Then use `C:\RockBuild\Rock\bin\Debug` as the `bin` folder.
+Then use `C:\RockBuild\Rock\bin\Debug` as the `bin` folder, or its `net472` folder if there is one.
 
 ## Step 7: Test on a database
 
@@ -187,7 +197,7 @@ The site still needs its own full scan, dry run and rehearsal from the [runbook]
 ## Keeping this small
 
 - **Do a full validation only when the profile changes.** Other releases need only the quick check.
-- **Keep one test database per major version**, not one per dot release.
+- **Keep one test database per full validation**, not one per dot release.
 - **Build the comparison script with the first version of the tool.** Without it, every step 3 is manual.
 - **Keep differences between Rock versions in profiles**, never in the shared engine.
 - **Never add an option to skip the release check.** In an emergency, follow these steps instead.

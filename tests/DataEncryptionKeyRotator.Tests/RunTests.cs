@@ -129,13 +129,14 @@ namespace DataEncryptionKeyRotator.Tests
         [TestMethod]
         [DataRow( "17.13.0" )]
         [DataRow( "17.14.1" )]
+        [DataRow( "19.1.8" )]
         [DataRow( "19.11.0" )]
         public void Run_ConvertsMentionsAndNothingElseInTheNote( string rockVersion )
         {
             _site.Dispose();
             _site = new TestSite( rockVersion );
 
-            if ( rockVersion == "19.11.0" )
+            if ( rockVersion.StartsWith( "19." ) )
             {
                 AddRock19Tables();
             }

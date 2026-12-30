@@ -1,4 +1,4 @@
-# Adds 19.11.0 examples to a test site whose database was upgraded from the v17 test database. Rock's own classes save them.
+# Adds examples to a 19.1.8 or 19.11.0 test site whose database was upgraded from the v17 test database. Rock's own classes save them.
 # Run it with -Step beforeRestart, restart the site, then run it with -Step add, -Step mentions and -Step sideEffects. Step "read" shows what the running site reads, and "displayCopies" runs the job that rebuilds display copies.
 param(
     [Parameter( Mandatory )][string]$RockWeb,

@@ -15,9 +15,10 @@ namespace DataEncryptionKeyRotator.Tests
         [TestMethod]
         public void Changelog_NewestVersionListsEverySupportedRelease()
         {
-            var newest = Regex.Match( Read( "CHANGELOG.md" ), @"^\*\*Supported Rock versions:\*\* (.+?)\r?$", RegexOptions.Multiline ).Groups[1].Value;
+            var newest = Regex.Match( Read( "CHANGELOG.md" ).Replace( "\r\n", "\n" ), @"^\*\*Supported Rock versions:\*\*\n\n((?:\* .+\n)+)", RegexOptions.Multiline ).Groups[1].Value;
+            var expected = Profile.SupportedReleases.GroupBy( r => r.Split( '.' )[0] ).Select( g => $"* v{g.Key}: {string.Join( ", ", g )}\n" );
 
-            Assert.AreEqual( string.Join( ", ", Profile.SupportedReleases ), newest );
+            Assert.AreEqual( string.Concat( expected ), newest );
         }
 
         [TestMethod]

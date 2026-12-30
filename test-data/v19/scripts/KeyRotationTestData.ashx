@@ -25,6 +25,8 @@ public class KeyRotationTestData : IHttpHandler
     private const string SignaturePurpose = "Rock.Blocks.Event.RegistrationEntry.SignedDocumentData";
     private const string MatrixPurpose = "Rock.Field.Types.MatrixFieldType.AttributeMatrixKey";
 
+    private static readonly MethodInfo _encryptForPurpose = typeof( Encryption ).GetMethod( "EncryptStringForPurpose", BindingFlags.Static | BindingFlags.NonPublic );
+
     private readonly JArray _items = new JArray();
 
     public bool IsReusable { get { return false; } }
@@ -41,7 +43,7 @@ public class KeyRotationTestData : IHttpHandler
         {
             var database = rockContext.Database.Connection.Database;
 
-            if ( database != "Rock-v19-rotation" )
+            if ( database != "Rock-v19-rotation" && database != "Rock-v19.1.8-rotation" )
             {
                 throw new InvalidOperationException( "Unexpected database: " + database );
             }
@@ -191,9 +193,17 @@ public class KeyRotationTestData : IHttpHandler
 
     private void AddSystemSettings( RockContext rockContext )
     {
+        Rock.Store.StoreService.SetOrganizationKey( "fake-v19-store-key" );
+        AddSetting( rockContext, "StoreOrganizationKey", "fake-v19-store-key", "StoreService.SetOrganizationKey" );
+
         // Linking an organization needs Spark's server, so this calls the method that saves the result.
-        var provider = typeof( Rock.Configuration.ConnectedServices.ConnectedServicesProvider );
-        var write = provider.GetMethod( "WriteEncryptedSetting", BindingFlags.Static | BindingFlags.NonPublic );
+        var write = GetConnectedServicesMethod( "WriteEncryptedSetting" );
+
+        if ( write == null )
+        {
+            return;
+        }
+
         const string configuration = "{\"apiKey\":\"fake-connected-services-key\",\"organizationIdentifier\":\"fake\"}";
         const string manifest = "{\"organizationName\":\"Fake Church\",\"note\":\"a+b/c==\"}";
         const string auth = "{\"verifier\":\"fake-verifier\",\"requestId\":\"fake-request\"}";
@@ -201,12 +211,20 @@ public class KeyRotationTestData : IHttpHandler
         write.Invoke( null, new object[] { "core_ConnectedServicesConfigurationEncrypted", "core_ConnectedServicesConfiguration", configuration } );
         write.Invoke( null, new object[] { "core_ConnectedServicesManifestEncrypted", "core_ConnectedServicesManifest", manifest } );
         Rock.Web.SystemSettings.SetValue( "core_ConnectedServicesAuth", Encryption.EncryptString( auth ) );
-        Rock.Store.StoreService.SetOrganizationKey( "fake-v19-store-key" );
 
         AddSetting( rockContext, "core_ConnectedServicesConfigurationEncrypted", configuration, "ConnectedServicesProvider.WriteEncryptedSetting" );
         AddSetting( rockContext, "core_ConnectedServicesManifestEncrypted", manifest, "ConnectedServicesProvider.WriteEncryptedSetting" );
         AddSetting( rockContext, "core_ConnectedServicesAuth", auth, "SystemSettings.SetValue with Encryption.EncryptString, as StartLinkOrganizationAsync does" );
-        AddSetting( rockContext, "StoreOrganizationKey", "fake-v19-store-key", "StoreService.SetOrganizationKey" );
+    }
+
+    /// <summary>
+    /// Returns <c>null</c> before Rock 19.8.1, which first encrypted these settings.
+    /// </summary>
+    private static MethodInfo GetConnectedServicesMethod( string name )
+    {
+        var provider = typeof( Encryption ).Assembly.GetType( "Rock.Configuration.ConnectedServices.ConnectedServicesProvider" );
+
+        return provider == null ? null : provider.GetMethod( name, BindingFlags.Static | BindingFlags.NonPublic );
     }
 
     private void AddSetting( RockContext rockContext, string key, string text, string how )
@@ -222,6 +240,7 @@ public class KeyRotationTestData : IHttpHandler
     private void AddRegistrationSessions( RockContext rockContext )
     {
         // Uses sessions that Rock 17.14.1 saved, with their signature and matrix keys encrypted again by this release.
+        // Before 19.8.1, signatures use normal encryption and matrix answers have no key.
         var service = new RegistrationSessionService( rockContext );
 
         foreach ( var id in new[] { 1, 5 } )
@@ -240,11 +259,16 @@ public class KeyRotationTestData : IHttpHandler
                 if ( !string.IsNullOrEmpty( signature ) )
                 {
                     var text = "v19 signature " + i;
-                    registrant["SignatureData"] = EncryptForPurpose( text, SignaturePurpose );
-                    found.Add( Tuple.Create( "Registrants[" + i + "].SignatureData", text, SignaturePurpose ) );
+                    registrant["SignatureData"] = _encryptForPurpose == null ? Encryption.EncryptString( text ) : EncryptForPurpose( text, SignaturePurpose );
+                    found.Add( Tuple.Create( "Registrants[" + i + "].SignatureData", text, _encryptForPurpose == null ? null : SignaturePurpose ) );
                 }
 
                 Reencrypt( registrant["FieldValues"] as JObject, "Registrants[" + i + "].FieldValues", found );
+            }
+
+            if ( found.Count == 0 )
+            {
+                continue;
             }
 
             var session = new RegistrationSession
@@ -260,7 +284,7 @@ public class KeyRotationTestData : IHttpHandler
 
             for ( var i = 0; i < found.Count; i++ )
             {
-                Add( "v2/session/" + id + "/" + ( i + 1 ), "RegistrationSession", "RegistrationData", session.Id, found[i].Item2, found[i].Item1, found[i].Item3, "A copy of session " + id + " with its values encrypted by Encryption.EncryptStringForPurpose" );
+                Add( "v2/session/" + id + "/" + ( i + 1 ), "RegistrationSession", "RegistrationData", session.Id, found[i].Item2, found[i].Item1, found[i].Item3, "A copy of session " + id + " with its values encrypted by Encryption." + ( _encryptForPurpose == null ? "EncryptString" : "EncryptStringForPurpose" ) );
             }
         }
     }
@@ -323,7 +347,8 @@ public class KeyRotationTestData : IHttpHandler
         var ted = decker.First( p => p.NickName == "Ted" );
         var ids = new[] { ted.PrimaryAliasId.Value, decker.First( p => p.NickName == "Cindy" ).PrimaryAliasId.Value };
         var html = " Hi <span class=\"mention\" data-identifier=\"" + IdHasher.Instance.GetHash( ids[0] ) + "\">@Ted Decker</span>,\r\n\n1 &lt; 2 &amp; \u00e9 \ud83d\ude00<br><span class=\"mention\" data-identifier=\"" + IdHasher.Instance.GetHash( ids[1] ) + "\">@Cindy Decker</span>\n ";
-        var text = ( string ) typeof( NoteService ).GetMethod( "SanitizeNoteText", BindingFlags.Static | BindingFlags.NonPublic ).Invoke( null, new object[] { html } );
+        var sanitize = typeof( NoteService ).GetMethod( "SanitizeNoteText", BindingFlags.Static | BindingFlags.NonPublic );
+        var text = sanitize == null ? html : ( string ) sanitize.Invoke( null, new object[] { html } );
 
         var usual = NoteTypeCache.All().First( t => t.UserSelectable && t.EntityTypeId == EntityTypeCache.Get<Person>().Id );
         var structured = new NoteType { Name = "Key Rotation Structured", EntityTypeId = EntityTypeCache.Get<Person>().Id, FormatType = Rock.Enums.Core.NoteFormatType.Structured, IsMentionEnabled = true };
@@ -338,7 +363,7 @@ public class KeyRotationTestData : IHttpHandler
 
             for ( var i = 0; i < ids.Length; i++ )
             {
-                Add( "v2/mentions/" + type.Item1 + "/" + i, "Note", "Text", note.Id, "PersonAlias:" + ids[i], "mentions[" + i + "]", format: "idKey", how: "NoteService.SanitizeNoteText" );
+                Add( "v2/mentions/" + type.Item1 + "/" + i, "Note", "Text", note.Id, "PersonAlias:" + ids[i], "mentions[" + i + "]", format: "idKey", how: sanitize == null ? "Note.Text" : "NoteService.SanitizeNoteText" );
             }
         }
     }
@@ -368,7 +393,7 @@ public class KeyRotationTestData : IHttpHandler
 
     private static string EncryptForPurpose( string text, string purpose )
     {
-        return ( string ) typeof( Encryption ).GetMethod( "EncryptStringForPurpose", BindingFlags.Static | BindingFlags.NonPublic ).Invoke( null, new object[] { text, purpose } );
+        return ( string ) _encryptForPurpose.Invoke( null, new object[] { text, purpose } );
     }
 
     private static void Reencrypt( JObject fieldValues, string path, List<Tuple<string, string, string>> found )
@@ -384,6 +409,13 @@ public class KeyRotationTestData : IHttpHandler
 
             if ( string.IsNullOrEmpty( ( string ) matrix["attributeMatrixKey"] ) )
             {
+                continue;
+            }
+
+            if ( _encryptForPurpose == null )
+            {
+                matrix.Remove( "attributeMatrixKey" );
+                property.Value = matrix.ToString( Newtonsoft.Json.Formatting.None );
                 continue;
             }
 
@@ -406,7 +438,12 @@ public class KeyRotationTestData : IHttpHandler
 
         foreach ( var value in new AttributeValueService( rockContext ).Queryable().AsNoTracking().Where( v => v.Value.StartsWith( "EAAAA" ) ).ToList().Where( v => IsV2( v.Value ) ) )
         {
-            Add( "v2/startup/" + AttributeCache.Get( value.AttributeId ).Key, "AttributeValue", "Value", value.Id, Encryption.DecryptString( value.Value ), how: "Saved as plain text, then encrypted when Rock 19.11.0 started" );
+            Add( "v2/startup/" + AttributeCache.Get( value.AttributeId ).Key, "AttributeValue", "Value", value.Id, Encryption.DecryptString( value.Value ), how: "Saved as plain text, then encrypted when Rock started" );
+        }
+
+        foreach ( var value in new AttributeValueService( rockContext ).Queryable().AsNoTracking().Where( v => v.Attribute.Key == "GoogleApiKeyServer" ).ToList().Where( v => !IsV2( v.Value ) ) )
+        {
+            Add( "plainText/GoogleApiKeyServer", "AttributeValue", "Value", value.Id, value.Value, format: "plain", how: "GlobalAttributesCache.SetValue. This release doesn't encrypt it" );
         }
     }
 
@@ -442,8 +479,17 @@ public class KeyRotationTestData : IHttpHandler
             Add( "read/signature", "SignatureDocument", "SignatureDataEncrypted", document.Id, document.SignatureData );
         }
 
-        var provider = typeof( Rock.Configuration.ConnectedServices.ConnectedServicesProvider );
-        var read = provider.GetMethod( "ReadEncryptedSetting", BindingFlags.Static | BindingFlags.NonPublic );
+        Add( "read/storeKey", "Attribute", "DefaultValue", FindSettingId( rockContext, "StoreOrganizationKey" ), Rock.Store.StoreService.GetOrganizationKey() );
+
+        var google = GlobalAttributesCache.Get().GetValue( "GoogleApiKeyServer" );
+        Add( "read/google", "AttributeValue", "Value", 0, Encryption.DecryptString( google ) ?? google );
+
+        var read = GetConnectedServicesMethod( "ReadEncryptedSetting" );
+
+        if ( read == null )
+        {
+            return;
+        }
 
         foreach ( var key in new[] { "core_ConnectedServicesConfiguration", "core_ConnectedServicesManifest" } )
         {
@@ -451,7 +497,5 @@ public class KeyRotationTestData : IHttpHandler
         }
 
         Add( "read/connectedServices", "Attribute", "DefaultValue", FindSettingId( rockContext, "core_ConnectedServicesAuth" ), Encryption.DecryptString( Rock.Web.SystemSettings.GetValue( "core_ConnectedServicesAuth" ) ) );
-        Add( "read/storeKey", "Attribute", "DefaultValue", FindSettingId( rockContext, "StoreOrganizationKey" ), Rock.Store.StoreService.GetOrganizationKey() );
-        Add( "read/google", "AttributeValue", "Value", 0, Encryption.DecryptString( GlobalAttributesCache.Get().GetValue( "GoogleApiKeyServer" ) ) );
     }
 }

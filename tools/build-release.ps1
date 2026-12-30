@@ -15,7 +15,7 @@ if ( $Version -notmatch '^\d+\.\d+\.\d+$' ) { throw "'$Version' isn't a version 
 $section = [regex]::Match( ( Get-Content "$root/CHANGELOG.md" -Raw ), ( '(?ms)^## ' + [regex]::Escape( $Version ) + '\s*?$(.*?)(?=^## |\z)' ) )
 if ( -not $section.Success ) { throw "CHANGELOG.md has no section for $Version." }
 $notes = $section.Groups[1].Value.Trim()
-if ( $notes -notmatch '\*\*Supported Rock versions:\*\* \d' ) { throw "The CHANGELOG.md section for $Version doesn't list the supported Rock versions." }
+if ( $notes -notmatch '\*\*Supported Rock versions:\*\*\s+\* v\d+: \d' ) { throw "The CHANGELOG.md section for $Version doesn't list the supported Rock versions." }
 
 Invoke-DotNet build "$root/$name.sln" -c Release "-p:Version=$Version"
 Invoke-DotNet test "$root/tests/$name.Tests" -c Release --no-build --filter 'TestCategory!=RockDatabase'

@@ -5,7 +5,20 @@ The release notes for each version are its section below, exactly as written.
 - **The middle number** goes up when a Rock version is added.
 - **The last number** goes up for fixes.
 
-Every section must list all the Rock versions that version supports.
+Every section must list all the Rock versions that version supports, grouped by major version.
+
+## 1.1.0
+
+Adds support for Rock 19.1.8, 19.2.0, 19.3.4, 19.4.4, 19.5.0, 19.6.0, 19.7.0, 19.8.1, 19.9.0 and 19.10.0.
+
+**Supported Rock versions:**
+
+* v17: 17.13.0, 17.14.1
+* v19: 19.1.8, 19.2.0, 19.3.4, 19.4.4, 19.5.0, 19.6.0, 19.7.0, 19.8.1, 19.9.0, 19.10.0, 19.11.0
+
+**Fixed:** `scan` refused any database with a dot in its name, and wrongly blamed the login in `web.config`. It stopped before changing anything.
+
+Read the [runbook](https://github.com/Triumph-Tech/data-encryption-key-rotator/blob/v1.1.0/docs/runbook.md) before you start, and the [known gaps](https://github.com/Triumph-Tech/data-encryption-key-rotator/blob/v1.1.0/README.md#known-gaps). Always rehearse on a copy of the site's database first.
 
 ## 1.0.0
 
