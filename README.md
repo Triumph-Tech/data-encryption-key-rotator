@@ -2,7 +2,7 @@
 
 A command-line tool that replaces a Rock RMS site's `DataEncryptionKey`, re-encrypts the stored data that depends on it, and updates `web.config`.
 
-**Status:** In progress. The encryption and IdKey code matches Rock 17.13.0, 17.14.1, 19.1.8 and 19.11.0, and all the commands work: `scan`, `run --dry-run`, `run`, `update-config`, `status`, `cleanup` and `create-rehearsal`. `run` has been tested on made-up databases and on Rock 17.14.1, 19.1.8 and 19.11.0 test sites, but not on a real site or on Azure SQL.
+**Status:** In progress. The encryption and IdKey code matches every Rock version listed below, and all the commands work: `scan`, `run --dry-run`, `run`, `update-config`, `status`, `cleanup` and `create-rehearsal`. `run` has been tested on made-up databases and on Rock 17.14.1, 19.1.8 and 19.11.0 test sites, but not on a real site or on Azure SQL.
 
 ## Supported Rock versions
 
@@ -11,6 +11,12 @@ A command-line tool that replaces a Rock RMS site's `DataEncryptionKey`, re-encr
 | 17.13.0 | Encryption and IdKeys checked with Rock's own code. Not yet run on a 17.13.0 site |
 | 17.14.1 | Also run on a full test site |
 | 19.1.8 | Also run on a full test site |
+| 19.2.0 | Encryption and IdKeys checked with Rock's own code. Not yet run on a 19.2.0 site |
+| 19.3.4 | Encryption and IdKeys checked with Rock's own code. Not yet run on a 19.3.4 site |
+| 19.4.4 | Encryption and IdKeys checked with Rock's own code. Not yet run on a 19.4.4 site |
+| 19.5.0 | Encryption and IdKeys checked with Rock's own code. Not yet run on a 19.5.0 site |
+| 19.6.0 | Encryption and IdKeys checked with Rock's own code. Not yet run on a 19.6.0 site |
+| 19.7.0 | Encryption and IdKeys checked with Rock's own code. Not yet run on a 19.7.0 site |
 | 19.11.0 | Also run on a full test site |
 
 The data inventories for [v17](docs/data-inventory/v17.md) and [v19](docs/data-inventory/v19.md) list what is converted.

@@ -46,6 +46,7 @@ namespace DataEncryptionKeyRotator.Tests
         [TestMethod]
         [DataRow( "plain text" )]
         [DataRow( "000-77-7777" )]
+        [DataRow( "{\"apiKey\":\"Connected Services settings, before Rock 19.8.1\"}" )]
         public void PlainText_IsLeftAlone( string text )
         {
             Assert.AreEqual( RowOutcome.PlainText, Convert( text, _normal ).Outcome );

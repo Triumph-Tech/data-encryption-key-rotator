@@ -5,13 +5,16 @@ The release notes for each version are its section below, exactly as written.
 - **The middle number** goes up when a Rock version is added.
 - **The last number** goes up for fixes.
 
-Every section must list all the Rock versions that version supports.
+Every section must list all the Rock versions that version supports, grouped by major version.
 
 ## 1.1.0
 
-Adds support for Rock 19.1.8.
+Adds support for Rock 19.1.8, 19.2.0, 19.3.4, 19.4.4, 19.5.0, 19.6.0 and 19.7.0.
 
-**Supported Rock versions:** 17.13.0, 17.14.1, 19.1.8, 19.11.0
+**Supported Rock versions:**
+
+* v17: 17.13.0, 17.14.1
+* v19: 19.1.8, 19.2.0, 19.3.4, 19.4.4, 19.5.0, 19.6.0, 19.7.0, 19.11.0
 
 **Fixed:** `scan` refused any database with a dot in its name, and wrongly blamed the login in `web.config`. It stopped before changing anything.
 
