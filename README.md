@@ -87,7 +87,7 @@ To use another SQL Server in place of Docker, set `KEY_ROTATOR_TEST_SQL` to its 
 
 Versions are `v1.Y.Z`. `Y` goes up when a Rock version is added, and `Z` goes up for fixes.
 
-1. Add a section for the new version at the top of [CHANGELOG.md](CHANGELOG.md), with every supported Rock version. A test fails if that list is wrong.
+1. In [CHANGELOG.md](CHANGELOG.md), rename the `Next version` section to the new version, or add a section at the top if there isn't one. Include every supported Rock version, and links to that version's runbook and known gaps. A test fails if the list of versions is wrong.
 2. Try it on your computer. This publishes nothing:
 
    ```powershell

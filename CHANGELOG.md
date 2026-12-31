@@ -7,6 +7,10 @@ The release notes for each version are its section below, exactly as written.
 
 Every section must list all the Rock versions that version supports, grouped by major version.
 
+**What to list:** only changes that someone running the tool would notice or need to act on, such as new Rock versions, different results or messages, fixes to problems they could hit, and important runbook changes. Leave out tests, build changes and internal cleanup.
+
+**Changes merged before a release** go in a `## Next version` section at the top. Add it with the first change worth listing. When you release, replace the heading with the version number and add the list of Rock versions.
+
 ## 1.3.0
 
 Adds support for Rock 17.15.0, 18.11.0 and 19.12.0.
