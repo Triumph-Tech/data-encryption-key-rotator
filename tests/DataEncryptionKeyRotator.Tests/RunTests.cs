@@ -414,6 +414,22 @@ INSERT INTO [NoteType] VALUES ( 13, 0 );" );
         }
 
         [TestMethod]
+        public void LockReleasedAMomentLater_IsWaitedFor()
+        {
+            using ( var closing = new RunDatabase( _site.ConnectionString ) )
+            using ( var next = new RunDatabase( _site.ConnectionString ) )
+            {
+                closing.LockOutOtherCopies();
+                Assert.IsFalse( next.TryLockOutOtherCopies() );
+
+                using ( new Timer( _ => closing.Dispose(), null, 1000, Timeout.Infinite ) )
+                {
+                    next.LockOutOtherCopies();
+                }
+            }
+        }
+
+        [TestMethod]
         public void UnsafeConditions_StopANewRun()
         {
             AddSignatures( 1 );
