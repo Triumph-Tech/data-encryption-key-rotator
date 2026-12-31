@@ -10,6 +10,7 @@ A command-line tool that replaces a Rock RMS site's `DataEncryptionKey`, re-encr
 |-|-|
 | 17.13.0 | Encryption and IdKeys checked with Rock's own code. Not yet run on a 17.13.0 site |
 | 17.14.1 | Also run on a full test site |
+| 17.15.0 | Encryption and IdKeys checked with Rock's own code. Not yet run on a 17.15.0 site |
 | 18.1.0 | Also run on a full test site |
 | 18.2.4 | Also run on a full test site |
 | 18.3.5 | Also run on a full test site |
@@ -20,6 +21,7 @@ A command-line tool that replaces a Rock RMS site's `DataEncryptionKey`, re-encr
 | 18.8.1 | Encryption and IdKeys checked with Rock's own code. Not yet run on an 18.8.1 site |
 | 18.9.0 | Encryption and IdKeys checked with Rock's own code. Not yet run on an 18.9.0 site |
 | 18.10.1 | Also run on a full test site |
+| 18.11.0 | Encryption and IdKeys checked with Rock's own code. Not yet run on an 18.11.0 site |
 | 19.1.8 | Also run on a full test site |
 | 19.2.0 | Encryption and IdKeys checked with Rock's own code. Not yet run on a 19.2.0 site |
 | 19.3.4 | Encryption and IdKeys checked with Rock's own code. Not yet run on a 19.3.4 site |
@@ -31,6 +33,7 @@ A command-line tool that replaces a Rock RMS site's `DataEncryptionKey`, re-encr
 | 19.9.0 | Encryption and IdKeys checked with Rock's own code. Not yet run on a 19.9.0 site |
 | 19.10.0 | Encryption and IdKeys checked with Rock's own code. Not yet run on a 19.10.0 site |
 | 19.11.0 | Also run on a full test site |
+| 19.12.0 | Encryption and IdKeys checked with Rock's own code. Not yet run on a 19.12.0 site |
 
 The data inventories for [v17](docs/data-inventory/v17.md), [v18](docs/data-inventory/v18.md) and [v19](docs/data-inventory/v19.md) list what is converted.
 

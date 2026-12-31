@@ -107,7 +107,7 @@ WHERE d.[Guid] = 'F986008C-99BB-4C48-8A6E-38C8A121D75B'
 
             locations.AddRange( _systemSettings.Select( key => SystemSetting( key, key == ChatConfiguration ? Shape.Json( new JsonPath( "ApiSecret", Encrypted.Normal ) ) : null ) ) );
 
-            return new Profile( "v17", new[] { "17.13.0", "17.14.1" }, locations, _skipped );
+            return new Profile( "v17", new[] { "17.13.0", "17.14.1", "17.15.0" }, locations, _skipped );
         }
 
         internal static Location SystemSetting( string key, Shape shape = null ) => new Location( $"System setting {key}", "Attribute", "DefaultValue", $"t.[Id] IN ( {SystemSettingIds( key )} )", shape );

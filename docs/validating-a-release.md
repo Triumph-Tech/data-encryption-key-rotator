@@ -20,6 +20,7 @@ Follow these steps when a site needs the tool and its Rock release isn't support
 
 | Release | Compared with | Date | Rock commit | Test database backup | Notes |
 |-|-|-|-|-|-|
+| 19.12.0 | 19.11.0 | 2026-12-30 | `c03204cba9` | None needed | No changes to encryption or saved values. Rock only tightened permission checks |
 | 19.10.0 | 19.9.0 | 2026-12-30 | `d0865e7dad` | None needed | No new locations. Rock encrypts more settings at startup. Its encryption code is the same as 19.11.0 |
 | 19.9.0 | 19.8.1 | 2026-12-30 | `38d6ade699` | None needed | No new locations. Rock encrypts some existing plain-text settings at startup |
 | 19.8.1 | 19.11.0 | 2026-12-30 | `85705ceb0b` | None needed | Stores more than 19.7.0: purpose-specific signatures and matrix keys, and more encrypted settings. All of it is in the 19.11.0 validation |
@@ -31,6 +32,7 @@ Follow these steps when a site needs the tool and its Rock release isn't support
 | 19.2.0 | 19.1.8 | 2026-12-30 | `b4aee4df15` | None needed | No changes to encryption or saved values |
 | 19.1.8 | 19.11.0 | 2026-12-30 | `7f48bfbe3f` | In SQL Server's backup folder on the developer PC | Run on a 19.1.8 test database, and Rock read the results. Nothing is saved that 19.11.0 doesn't also save. A person approved the list of saved IdKeys on 2026-12-30 |
 | 19.11.0 | 17.14.1 | 2026-12-29 | `44ec44c645` | In SQL Server's backup folder on the developer PC | Run on the v19 test database, and Rock read the results. A person approved the list of saved IdKeys on 2026-12-30 |
+| 18.11.0 | 18.10.1 | 2026-12-30 | `17f2910583` | None needed | No changes to encryption or saved values. Rock only tightened permission checks |
 | 18.10.1 | 18.9.0 | 2026-12-30 | `839251e854` | In SQL Server's backup folder on the developer PC | Run on an 18.10.1 test database, and Rock read the results. Same encrypted settings as 19.11.0. Also covers what 18.8.1 added. A person approved the list of saved IdKeys on 2026-12-30 |
 | 18.9.0 | 18.8.1 | 2026-12-30 | `186d269d00` | None needed | No new locations. Rock encrypts some existing plain-text settings at startup |
 | 18.8.1 | 18.10.1 | 2026-12-30 | `ab75696761` | None needed | Stores more than 18.7.0: purpose-specific signatures and matrix keys, and an encrypted `OpenIdConnectRsaKeys`. All of it is in the 18.10.1 validation |
@@ -41,10 +43,11 @@ Follow these steps when a site needs the tool and its Rock release isn't support
 | 18.3.5 | 18.2.4 | 2026-12-30 | `350116c4b1` | In SQL Server's backup folder on the developer PC | Run on an 18.3.5 test database, and Rock read the results. Adds the Notification Message List filter. A person approved the list of saved IdKeys on 2026-12-30 |
 | 18.2.4 | 18.1.0 | 2026-12-30 | `efa66fe5aa` | In SQL Server's backup folder on the developer PC | Run on an 18.2.4 test database, and Rock read the results. New values use the v2 format. A person approved the list of saved IdKeys on 2026-12-30 |
 | 18.1.0 | 17.14.1 and 19.1.8 | 2026-12-30 | `f8e5bcf161` | In SQL Server's backup folder on the developer PC | Run on an 18.1.0 test database, and Rock read the results. Treated as the first final 18.x release. Adds AI chat anchors. A person approved the list of saved IdKeys on 2026-12-30 |
+| 17.15.0 | 17.14.1 | 2026-12-30 | `fbb56c7a24` | None needed | No changes to encryption or saved values. Rock only tightened permission checks |
 | 17.14.1 | First release | 2026-12-23 | `54123e3320` | In SQL Server's backup folder on the developer PC | Run on the v17 test database, and Rock read the results |
 | 17.13.0 | 17.14.1 | 2026-12-23 | `a10b708a74` | None needed | No new locations. Rock 17.13.0 leaves more settings as plain text |
 
-The source review (step 3) is already done for every final release from 17.1.5 to 17.14.1, and for all of 18.x and 19.x up to 19.11.0. To add one of these, start at step 5. The [v19 data inventory](data-inventory/v19.md) lists which ones need a full validation.
+The source review (step 3) is already done for every final release from 17.1.5 to 17.15.0, and for all of 18.x and 19.x up to 18.11.0 and 19.12.0. To add one of these, start at step 5. The [v19 data inventory](data-inventory/v19.md) lists which ones need a full validation.
 
 ## What you need
 
