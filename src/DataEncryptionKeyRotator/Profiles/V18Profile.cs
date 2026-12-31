@@ -18,7 +18,7 @@ namespace DataEncryptionKeyRotator.Profiles
                 BlockPreference( "Notification Message List filter", "2E4292B9-CD68-41E9-86BD-356ACCD54F36", "message-filter-component", Shape.Json( new JsonPath( "[]", new IdKeyKind( "EntityType" ) ) ) )
             };
 
-            return new Profile( "v18", new[] { "18.1.0", "18.2.4", "18.3.5", "18.4.1", "18.5.0", "18.6.0", "18.7.0", "18.8.1", "18.9.0", "18.10.1" }, v17.Locations.Concat( added ).ToList(), v17.Skipped );
+            return new Profile( "v18", new[] { "18.1.0", "18.2.4", "18.3.5", "18.4.1", "18.5.0", "18.6.0", "18.7.0", "18.8.1", "18.9.0", "18.10.1", "18.11.0" }, v17.Locations.Concat( added ).ToList(), v17.Skipped );
         }
 
         private static Location AIAgentAnchor( string entity )

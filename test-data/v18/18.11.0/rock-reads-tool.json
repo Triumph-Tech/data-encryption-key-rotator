@@ -1,0 +1,11 @@
+{
+  "description": "Rock read these values after the tool encrypted them with a new key. Rock had only the new key.",
+  "rockVersion": "18.11.0",
+  "rockDllSha256": "8e1cf725eb72d8d47958454e041b21e8d5b00eac75149471bf007a4ec8e7b387",
+  "checkedOn": "2026-12-30",
+  "normalValues": 2090,
+  "purposeValues": 84,
+  "idKeys": 2033,
+  "mentions": 1140,
+  "failures": 0
+}
