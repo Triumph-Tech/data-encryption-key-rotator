@@ -11,6 +11,9 @@ namespace DataEncryptionKeyRotator.Running
     /// </summary>
     internal sealed class RunDatabase : RockDatabase
     {
+        // SQL Server can take a moment to release the lock of a copy that just closed.
+        private const int LockTimeoutMilliseconds = 5000;
+
         public RunDatabase( string connectionString ) : base( connectionString )
         {
             Execute( "SET XACT_ABORT ON" );
@@ -21,16 +24,17 @@ namespace DataEncryptionKeyRotator.Running
         /// </summary>
         public void LockOutOtherCopies()
         {
-            if ( !TryLockOutOtherCopies() )
+            if ( !TryLockOutOtherCopies( LockTimeoutMilliseconds ) )
             {
                 throw new ToolException( "Another copy of this tool is already running on this database." );
             }
         }
 
+        /// <param name="timeoutMilliseconds">How long to wait for another connection to release the lock.</param>
         /// <returns><c>false</c> if another connection has the lock on this database.</returns>
-        public bool TryLockOutOtherCopies()
+        public bool TryLockOutOtherCopies( int timeoutMilliseconds = 0 )
         {
-            return Query( "DECLARE @Result INT; EXEC @Result = sp_getapplock @Resource = 'DataEncryptionKeyRotator', @LockMode = 'Exclusive', @LockOwner = 'Session', @LockTimeout = 0; SELECT @Result;", r => r.GetInt32( 0 ) ).Single() >= 0;
+            return Query( "DECLARE @Result INT; EXEC @Result = sp_getapplock @Resource = 'DataEncryptionKeyRotator', @LockMode = 'Exclusive', @LockOwner = 'Session', @LockTimeout = @Timeout; SELECT @Result;", r => r.GetInt32( 0 ), ("@Timeout", timeoutMilliseconds) ).Single() >= 0;
         }
 
         /// <summary>
